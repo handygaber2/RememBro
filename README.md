@@ -1,11 +1,18 @@
 # RememBro
 
-Open in Android Studio de map `RememBro` met daarin `settings.gradle`. Laat Gradle synchroniseren en installeer Android SDK Platform 35 als Studio daarom vraagt. Selecteer een emulator of aangesloten Android-toestel en klik op **Run**.
+Een eenvoudige Android-app om herinneringen als notificaties tussen je andere meldingen te bewaren.
 
-De testversie heet **RememBro Debug** en heeft een eigen app-ID. Je kunt deze naast de eerder geïnstalleerde RememBro gebruiken. Beide versies bewaren hun eigen herinneringen.
+## Functionaliteit
 
-De broncode staat in `app/src/main/java`. De interface- en meldingsteksten staan in `app/src/main/res/values/strings.xml`.
+- Bij het openen verschijnt een popup met de titel **“What do you want to remember?”**
+- Voer tekst in en bevestig deze om een notificatie met je herinnering te plaatsen.
+- De notificatie bevat twee acties:
+    - **Edit** — pas de herinnering aan.
+    - **Done** — verwijder de notificatie definitief.
+- Herinneringen worden na het opnieuw opstarten van de telefoon opnieuw als notificatie weergegeven.
 
-## Bouwen via de terminal
+## Ontwerpdoelen
 
-Gebruik een JDK vanaf versie 17 en Android SDK Platform 35. Voer op Windows `.\gradlew.bat assembleDebug` uit. Gebruik op macOS of Linux `./gradlew assembleDebug`. De debug-APK verschijnt in `app/build/outputs/apk/debug`.
+- Material Design
+- Zo min mogelijk permissies
+- Zo klein en eenvoudig mogelijk

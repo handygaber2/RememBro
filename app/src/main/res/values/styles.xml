@@ -3,10 +3,7 @@
     <style name="AppTheme" parent="Theme.Material3.DynamicColors.DayNight.NoActionBar">
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>
-    </style>
-    <!-- Save renders filled, Snooze renders outlined. -->
-    <style name="DialogButtonsOverlay">
-        <item name="buttonBarPositiveButtonStyle">@style/Widget.Material3.Button</item>
-        <item name="buttonBarNegativeButtonStyle">@style/Widget.Material3.Button.OutlinedButton</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:backgroundDimAmount">0.25</item>
     </style>
 </resources>

@@ -17,7 +17,7 @@ final class Reminders {
     static final String EDIT = "app.remembro.EDIT";
     static final String DONE = "app.remembro.DONE";
     static final String SNOOZE = "app.remembro.SNOOZE";
-    private static final String CHANNEL = "reminders";
+    private static final String CHANNEL = "reminders_default";
     private static final int NOTIFICATION_ID = 1;
 
     private final Context context;
@@ -37,7 +37,7 @@ final class Reminders {
     boolean canNotify() {
         notifications.createNotificationChannel(new NotificationChannel(
                 CHANNEL, context.getString(R.string.channel_name),
-                NotificationManager.IMPORTANCE_LOW));
+                NotificationManager.IMPORTANCE_DEFAULT));
         return notifications.areNotificationsEnabled()
                 && notifications.getNotificationChannel(CHANNEL).getImportance()
                    != NotificationManager.IMPORTANCE_NONE;

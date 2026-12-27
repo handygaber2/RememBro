@@ -1,7 +1,6 @@
 package app.remembro;
 
 import android.Manifest;
-import android.app.Activity;
 import android.app.DatePickerDialog;
 import android.app.TimePickerDialog;
 import android.content.Intent;
@@ -16,10 +15,9 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.widget.ArrayAdapter;
-import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.ListAdapter;
-import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -27,12 +25,14 @@ import android.widget.Toast;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.textfield.TextInputLayout;
 
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
-import java.util.Locale;
 
 public final class ReminderActivity extends AppCompatActivity {
     private static final int NOTIFICATION_REQUEST = 1;
@@ -40,7 +40,18 @@ public final class ReminderActivity extends AppCompatActivity {
 
     private Reminders reminders;
     private AlertDialog dialog;
-    private EditText input;
+    private TextInputEditText input;
+    private TextInputLayout inputLayout;
+    private MaterialButton settingsButton;
+    private TextView mainHeading;
+    private FrameLayout mainMenuButton;
+    private ImageView mainMenuIcon;
+    private android.widget.LinearLayout screenRoot;
+    private MaterialCardView mainCard;
+    private boolean viewingReminderList;
+    private boolean returnToReminders;
+    private boolean transitioning;
+    private boolean closing;
     private String reminderId;
     private boolean permissionRequested;
 
@@ -48,6 +59,7 @@ public final class ReminderActivity extends AppCompatActivity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         reminders = new Reminders(this);
+        reminders.restore();
         boolean editing = Reminders.EDIT.equals(getIntent().getAction());
         reminderId = editing ? Reminders.idFrom(getIntent()) : null;
         String existing = reminderId == null ? null : reminders.get(reminderId);
@@ -57,68 +69,436 @@ public final class ReminderActivity extends AppCompatActivity {
         }
 
         permissionRequested = state != null && state.getBoolean("permissionRequested");
-        AlertDialog.Builder builder = new MaterialAlertDialogBuilder(this,
-                R.style.DialogButtonsOverlay)
-                .setTitle(editing ? R.string.edit_title : R.string.new_title)
-                .setPositiveButton(R.string.save, null)
-                .setNegativeButton(R.string.snooze, null)
-                .setNeutralButton(R.string.settings, null)
-                .setOnDismissListener(ignored -> finish());
-        FrameLayout body = new FrameLayout(builder.getContext());
-        int inset = Math.round(24 * getResources().getDisplayMetrics().density);
-        body.setPaddingRelative(inset, 0, inset, 0);
-        input = new EditText(builder.getContext());
+        returnToReminders = state != null && state.getBoolean("returnToReminders");
+        int surface = themeColor(com.google.android.material.R.attr.colorSurface);
+        int onSurface = themeColor(com.google.android.material.R.attr.colorOnSurface);
+        int outline = themeColor(com.google.android.material.R.attr.colorOutline);
+        int primary = themeColor(com.google.android.material.R.attr.colorPrimary);
+        int onPrimary = themeColor(com.google.android.material.R.attr.colorOnPrimary);
+        int strokeWidth = dp(1);
+        screenRoot = new android.widget.LinearLayout(this);
+        screenRoot.setGravity(android.view.Gravity.CENTER);
+        screenRoot.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+        screenRoot.setOnClickListener(ignored -> finish());
+        int outer = dp(14);
+        screenRoot.setPadding(outer, outer, outer, outer);
+
+        mainCard = new MaterialCardView(this);
+        mainCard.setRadius(dp(40));
+        mainCard.setCardElevation(0);
+        mainCard.setCardBackgroundColor(surface);
+        mainCard.setRippleColor(android.content.res.ColorStateList.valueOf(
+                android.graphics.Color.TRANSPARENT));
+        mainCard.setClickable(true);
+        mainCard.setOnClickListener(ignored -> { });
+        android.widget.LinearLayout content = new android.widget.LinearLayout(this);
+        content.setOrientation(android.widget.LinearLayout.VERTICAL);
+        content.setPadding(dp(24), dp(38), dp(36), dp(32));
+        mainCard.addView(content);
+
+        android.widget.LinearLayout headingRow = new android.widget.LinearLayout(this);
+        headingRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        mainHeading = new TextView(this);
+        mainHeading.setText(editing ? R.string.edit_title : R.string.new_title);
+        mainHeading.setTextColor(onSurface);
+        mainHeading.setTextSize(26);
+        mainHeading.setTypeface(android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD));
+        android.widget.LinearLayout.LayoutParams headingParams =
+                new android.widget.LinearLayout.LayoutParams(0, -2, 1);
+        headingRow.addView(mainHeading, headingParams);
+
+        mainMenuButton = new FrameLayout(this);
+        mainMenuButton.setContentDescription(getString(R.string.reminders));
+        mainMenuButton.setClickable(true);
+        mainMenuButton.setFocusable(true);
+        mainMenuButton.setOnClickListener(ignored -> showReminderList());
+        MaterialCardView listCircle = new MaterialCardView(this);
+        listCircle.setRadius(dp(24));
+        listCircle.setCardElevation(0);
+        listCircle.setCardBackgroundColor(surface);
+        listCircle.setStrokeWidth(strokeWidth);
+        listCircle.setStrokeColor(android.content.res.ColorStateList.valueOf(outline));
+        mainMenuIcon = new ImageView(this);
+        mainMenuIcon.setImageResource(R.drawable.ic_list);
+        mainMenuIcon.setColorFilter(onSurface);
+        listCircle.addView(mainMenuIcon, new FrameLayout.LayoutParams(dp(24), dp(24),
+                android.view.Gravity.CENTER));
+        mainMenuButton.addView(listCircle, new FrameLayout.LayoutParams(-1, -1));
+        headingRow.addView(mainMenuButton, new android.widget.LinearLayout.LayoutParams(dp(48), dp(48)));
+        content.addView(headingRow);
+
+        android.widget.LinearLayout.LayoutParams fieldParams =
+                new android.widget.LinearLayout.LayoutParams(-1, -2);
+        fieldParams.topMargin = dp(36);
+        inputLayout = new TextInputLayout(this);
+        inputLayout.setHintEnabled(false);
+        inputLayout.setBoxBackgroundMode(TextInputLayout.BOX_BACKGROUND_OUTLINE);
+        inputLayout.setBoxBackgroundColor(surface);
+        inputLayout.setBoxCornerRadii(dp(40), dp(40), dp(40), dp(40));
+        inputLayout.setBoxStrokeWidth(strokeWidth);
+        inputLayout.setBoxStrokeWidthFocused(strokeWidth);
+        inputLayout.setBoxStrokeColor(outline);
+        inputLayout.setHint(getString(R.string.hint));
+        input = new TextInputEditText(inputLayout.getContext());
         input.setHint(R.string.hint);
+        input.setTextColor(onSurface);
+        input.setHintTextColor((onSurface & 0x00ffffff) | 0x99000000);
+        input.setTextSize(18);
+        input.setPadding(dp(22), dp(16), dp(22), dp(16));
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
                 | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
         input.setMaxLines(5);
         input.setFilters(new InputFilter[] { new InputFilter.LengthFilter(MAX_LENGTH) });
         input.setText(state == null ? existing : state.getString("draft"));
         input.setSelection(input.length());
-        body.addView(input, new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT));
+        inputLayout.addView(input);
+        content.addView(inputLayout, fieldParams);
 
-        dialog = builder.setView(body).create();
-        dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE
-                | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
-        input.requestFocus();
-        dialog.show();
-        // Save is a filled Material3 button via the theme overlay above.
-        View saveButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
-        addButtonIcon((TextView) saveButton, R.drawable.ic_check);
-        // Give Save some breathing room from Snooze.
-        LinearLayout.LayoutParams saveParams =
-                (LinearLayout.LayoutParams) saveButton.getLayoutParams();
-        saveParams.setMargins(Math.round(16 * getResources().getDisplayMetrics().density),
-                0, 0, 0);
-        saveButton.setLayoutParams(saveParams);
-        saveButton.setOnClickListener(ignored -> save());
-        TextView snoozeButton = dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
-        addButtonIcon(snoozeButton, R.drawable.ic_snooze);
+        android.widget.LinearLayout actions = new android.widget.LinearLayout(this);
+        actions.setGravity(android.view.Gravity.END | android.view.Gravity.CENTER_VERTICAL);
+        android.widget.LinearLayout.LayoutParams actionParams =
+                new android.widget.LinearLayout.LayoutParams(-1, -2);
+        actionParams.topMargin = dp(28);
+        MaterialButton snoozeButton = new MaterialButton(this, null,
+                com.google.android.material.R.attr.materialButtonOutlinedStyle);
+        snoozeButton.setText(R.string.snooze);
+        snoozeButton.setTextSize(16);
+        snoozeButton.setTextColor(onSurface);
+        snoozeButton.setIconResource(R.drawable.ic_snooze);
+        snoozeButton.setIconTint(android.content.res.ColorStateList.valueOf(onSurface));
+        snoozeButton.setStrokeColor(android.content.res.ColorStateList.valueOf(outline));
+        snoozeButton.setStrokeWidth(strokeWidth);
+        snoozeButton.setRippleColor(android.content.res.ColorStateList.valueOf(
+                android.graphics.Color.TRANSPARENT));
+        snoozeButton.setCornerRadius(dp(40));
         snoozeButton.setOnClickListener(ignored -> showSnoozeMenu());
-        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(ignored -> openSettings());
-        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setVisibility(View.GONE);
+        actions.addView(snoozeButton);
+        MaterialButton saveButton = new MaterialButton(this);
+        saveButton.setText(R.string.save);
+        saveButton.setTextSize(16);
+        saveButton.setIconResource(R.drawable.ic_check);
+        saveButton.setIconTint(android.content.res.ColorStateList.valueOf(onPrimary));
+        saveButton.setBackgroundTintList(android.content.res.ColorStateList.valueOf(primary));
+        saveButton.setTextColor(onPrimary);
+        saveButton.setRippleColor(android.content.res.ColorStateList.valueOf(
+                android.graphics.Color.TRANSPARENT));
+        saveButton.setCornerRadius(dp(40));
+        saveButton.setOnClickListener(ignored -> save());
+        android.widget.LinearLayout.LayoutParams saveParams =
+                new android.widget.LinearLayout.LayoutParams(-2, -2);
+        saveParams.leftMargin = dp(16);
+        actions.addView(saveButton, saveParams);
+        content.addView(actions, actionParams);
+
+        settingsButton = new MaterialButton(this);
+        settingsButton.setText(R.string.settings);
+        settingsButton.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
+                android.graphics.Color.TRANSPARENT));
+        settingsButton.setTextColor(onSurface);
+        settingsButton.setRippleColor(android.content.res.ColorStateList.valueOf(
+                android.graphics.Color.TRANSPARENT));
+        settingsButton.setVisibility(View.GONE);
+        settingsButton.setOnClickListener(ignored -> openSettings());
+        content.addView(settingsButton);
+        screenRoot.addView(mainCard, new android.widget.LinearLayout.LayoutParams(-1, -2));
+        setContentView(screenRoot);
+        getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE
+                | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING);
+        input.requestFocus();
+        input.post(() -> {
+            android.view.inputmethod.InputMethodManager keyboard =
+                    (android.view.inputmethod.InputMethodManager)
+                            getSystemService(INPUT_METHOD_SERVICE);
+            if (keyboard != null) {
+                keyboard.showSoftInput(input,
+                        android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
+            }
+        });
         if (state != null && state.getBoolean("showSettings")) {
             showSettings();
         }
     }
 
-    private void addButtonIcon(TextView button, int drawableId) {
-        android.graphics.drawable.Drawable icon = getDrawable(drawableId);
-        if (icon != null) {
-            icon.setTintList(button.getTextColors());
-            button.setCompoundDrawablesWithIntrinsicBounds(icon, null, null, null);
-            button.setCompoundDrawablePadding(Math.round(8 * getResources().getDisplayMetrics().density));
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    private int themeColor(int attribute) {
+        android.util.TypedValue value = new android.util.TypedValue();
+        getTheme().resolveAttribute(attribute, value, true);
+        return value.resourceId != 0 ? getColor(value.resourceId) : value.data;
+    }
+
+    private void showReminderList() {
+        showReminderList(true);
+    }
+
+    private void showReminderList(boolean forward) {
+        java.util.Map<String, ?> stored = getSharedPreferences("reminders", MODE_PRIVATE).getAll();
+        android.view.inputmethod.InputMethodManager keyboard =
+                (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+        if (keyboard != null) keyboard.hideSoftInputFromWindow(input.getWindowToken(), 0);
+        viewingReminderList = true;
+
+        int surface = themeColor(com.google.android.material.R.attr.colorSurface);
+        int onSurface = themeColor(com.google.android.material.R.attr.colorOnSurface);
+        int outline = themeColor(com.google.android.material.R.attr.colorOutline);
+        int strokeWidth = dp(1);
+        MaterialCardView page = new MaterialCardView(this);
+        page.setRadius(dp(40));
+        page.setCardElevation(0);
+        page.setCardBackgroundColor(surface);
+        page.setRippleColor(android.content.res.ColorStateList.valueOf(android.graphics.Color.TRANSPARENT));
+        page.setClickable(true);
+        page.setOnClickListener(ignored -> { });
+        android.widget.LinearLayout pageContent = new android.widget.LinearLayout(this);
+        pageContent.setOrientation(android.widget.LinearLayout.VERTICAL);
+        pageContent.setPadding(dp(24), dp(38), dp(36), dp(32));
+        page.addView(pageContent);
+
+        android.widget.LinearLayout header = new android.widget.LinearLayout(this);
+        header.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        TextView title = new TextView(this);
+        title.setText(R.string.reminders);
+        title.setTextColor(onSurface);
+        title.setTextSize(26);
+        title.setTypeface(android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD));
+        header.addView(title, new android.widget.LinearLayout.LayoutParams(0, -2, 1));
+        header.addView(makeIconButton(R.drawable.ic_arrow_back, getString(R.string.back),
+                this::showMainScreen, surface, onSurface, outline, strokeWidth),
+                new android.widget.LinearLayout.LayoutParams(dp(48), dp(48)));
+        pageContent.addView(header);
+
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this) {
+            @Override
+            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                int maxHeight = getResources().getDisplayMetrics().heightPixels * 2 / 3;
+                int boundedHeight = View.MeasureSpec.makeMeasureSpec(maxHeight,
+                        View.MeasureSpec.AT_MOST);
+                super.onMeasure(widthMeasureSpec, boundedHeight);
+            }
+        };
+        android.widget.LinearLayout.LayoutParams scrollParams =
+                new android.widget.LinearLayout.LayoutParams(-1, -2);
+        scrollParams.topMargin = dp(28);
+        pageContent.addView(scroll, scrollParams);
+        android.widget.LinearLayout rows = new android.widget.LinearLayout(this);
+        rows.setOrientation(android.widget.LinearLayout.VERTICAL);
+        scroll.addView(rows);
+
+        int count = 0;
+        for (java.util.Map.Entry<String, ?> entry : stored.entrySet()) {
+            if (!(entry.getValue() instanceof String)) continue;
+            count++;
+            String id = entry.getKey();
+            String text = (String) entry.getValue();
+            MaterialCardView row = new MaterialCardView(this);
+            row.setRadius(dp(24));
+            row.setCardElevation(0);
+            row.setCardBackgroundColor(surface);
+            row.setStrokeWidth(strokeWidth);
+            row.setStrokeColor(android.content.res.ColorStateList.valueOf(outline));
+            android.widget.LinearLayout.LayoutParams rowParams =
+                    new android.widget.LinearLayout.LayoutParams(-1, -2);
+            rowParams.bottomMargin = dp(16);
+            rows.addView(row, rowParams);
+
+            android.widget.LinearLayout rowContent = new android.widget.LinearLayout(this);
+            rowContent.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            rowContent.setPadding(dp(20), dp(16), dp(16), dp(16));
+            row.addView(rowContent);
+            android.widget.LinearLayout textColumn = new android.widget.LinearLayout(this);
+            textColumn.setOrientation(android.widget.LinearLayout.VERTICAL);
+            rowContent.addView(textColumn, new android.widget.LinearLayout.LayoutParams(0, -2, 1));
+            TextView reminderText = new TextView(this);
+            reminderText.setText(text);
+            reminderText.setTextColor(onSurface);
+            reminderText.setTextSize(18);
+            textColumn.addView(reminderText);
+
+            long snoozedUntil = getSharedPreferences("reminders", MODE_PRIVATE)
+                    .getLong("snoozedUntil:" + id, 0);
+            if (snoozedUntil > System.currentTimeMillis()) {
+                TextView snoozed = new TextView(this);
+                snoozed.setText(android.text.format.DateFormat.getTimeFormat(this)
+                        .format(new java.util.Date(snoozedUntil)));
+                snoozed.setTextColor(onSurface);
+                snoozed.setTextSize(14);
+                snoozed.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_snooze, 0, 0, 0);
+                android.graphics.drawable.Drawable snoozeIcon = snoozed.getCompoundDrawables()[0];
+                if (snoozeIcon != null) snoozeIcon.setTint(onSurface);
+                snoozed.setCompoundDrawablePadding(dp(8));
+                android.widget.LinearLayout.LayoutParams snoozedParams =
+                        new android.widget.LinearLayout.LayoutParams(-2, -2);
+                snoozedParams.topMargin = dp(8);
+                textColumn.addView(snoozed, snoozedParams);
+            }
+
+            android.widget.LinearLayout actions = new android.widget.LinearLayout(this);
+            actions.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            android.widget.LinearLayout.LayoutParams actionsParams =
+                    new android.widget.LinearLayout.LayoutParams(-2, -2);
+            actionsParams.leftMargin = dp(12);
+            rowContent.addView(actions, actionsParams);
+            actions.addView(makeIconButton(R.drawable.ic_edit, getString(R.string.edit), () -> {
+                showEditReminder(id, text);
+            }, surface, onSurface, outline, strokeWidth),
+                    new android.widget.LinearLayout.LayoutParams(dp(48), dp(48)));
+            android.widget.LinearLayout.LayoutParams deleteParams =
+                    new android.widget.LinearLayout.LayoutParams(dp(48), dp(48));
+            deleteParams.leftMargin = dp(12);
+            actions.addView(makeIconButton(R.drawable.ic_delete, getString(R.string.delete), () -> {
+                if (reminders.done(id)) showReminderList();
+                else Toast.makeText(this, R.string.done_error, Toast.LENGTH_SHORT).show();
+            }, surface, onSurface, outline, strokeWidth), deleteParams);
         }
+        if (count == 0) {
+            TextView empty = new TextView(this);
+            empty.setText(R.string.no_reminders);
+            empty.setTextColor(onSurface);
+            empty.setTextSize(18);
+            empty.setPadding(dp(20), dp(20), dp(20), dp(20));
+            rows.addView(empty);
+        }
+        transitionTo(page, forward);
+    }
+
+    private FrameLayout makeIconButton(int iconId, String description, Runnable action,
+            int surface, int onSurface, int outline, int strokeWidth) {
+        FrameLayout button = new FrameLayout(this);
+        button.setContentDescription(description);
+        button.setClickable(true);
+        button.setFocusable(true);
+        button.setOnClickListener(ignored -> action.run());
+        MaterialCardView circle = new MaterialCardView(this);
+        circle.setRadius(dp(24));
+        circle.setCardElevation(0);
+        circle.setCardBackgroundColor(surface);
+        circle.setStrokeWidth(strokeWidth);
+        circle.setStrokeColor(android.content.res.ColorStateList.valueOf(outline));
+        ImageView icon = new ImageView(this);
+        icon.setImageResource(iconId);
+        icon.setColorFilter(onSurface);
+        circle.addView(icon, new FrameLayout.LayoutParams(dp(24), dp(24),
+                android.view.Gravity.CENTER));
+        button.addView(circle, new FrameLayout.LayoutParams(-1, -1));
+        return button;
+    }
+
+    private void showMainScreen() {
+        viewingReminderList = false;
+        mainHeading.setText(R.string.new_title);
+        mainMenuIcon.setImageResource(R.drawable.ic_list);
+        mainMenuButton.setContentDescription(getString(R.string.reminders));
+        mainMenuButton.setOnClickListener(ignored -> showReminderList());
+        transitionTo(mainCard, false);
+    }
+
+    private void showEditReminder(String id, String text) {
+        reminderId = id;
+        returnToReminders = true;
+        viewingReminderList = false;
+        input.setText(text);
+        input.setSelection(input.length());
+        mainHeading.setText(R.string.edit_title);
+        mainMenuIcon.setImageResource(R.drawable.ic_arrow_back);
+        mainMenuButton.setContentDescription(getString(R.string.back));
+        mainMenuButton.setOnClickListener(ignored -> backToReminderList());
+        transitionTo(mainCard, true);
+        screenRoot.postDelayed(() -> {
+            input.requestFocus();
+            android.view.inputmethod.InputMethodManager ime =
+                    (android.view.inputmethod.InputMethodManager)
+                            getSystemService(INPUT_METHOD_SERVICE);
+            if (ime != null) ime.showSoftInput(input,
+                    android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
+        }, 240);
+    }
+
+    private void transitionTo(View next, boolean forward) {
+        if (transitioning) return;
+        View current = screenRoot.getChildAt(0);
+        if (current == null || current == next) return;
+        transitioning = true;
+        current.animate().cancel();
+        current.animate()
+                .alpha(0f)
+                .translationX(forward ? -dp(12) : dp(12))
+                .setDuration(90)
+                .withEndAction(() -> {
+                    screenRoot.removeAllViews();
+                    next.setAlpha(0f);
+                    next.setTranslationX(forward ? dp(12) : -dp(12));
+                    screenRoot.addView(next,
+                            new android.widget.LinearLayout.LayoutParams(-1, -2));
+                    next.animate()
+                            .alpha(1f)
+                            .translationX(0f)
+                            .setDuration(140)
+                            .withEndAction(() -> transitioning = false)
+                            .start();
+                })
+                .start();
+    }
+
+    private void returnAfterConfirmation() {
+        if (returnToReminders) {
+            returnToReminders = false;
+            showReminderList(false);
+        } else {
+            finish();
+        }
+    }
+
+    @Override
+    public void finish() {
+        if (screenRoot == null || closing || isFinishing()) {
+            super.finish();
+            return;
+        }
+        closing = true;
+        View visiblePage = screenRoot.getChildAt(0);
+        if (visiblePage != null) {
+            visiblePage.animate().cancel();
+            visiblePage.animate().alpha(0f).setDuration(180).start();
+        }
+        float currentDim = getWindow().getAttributes().dimAmount;
+        android.animation.ValueAnimator fadeOut =
+                android.animation.ValueAnimator.ofFloat(currentDim, 0f);
+        fadeOut.setDuration(180);
+        fadeOut.addUpdateListener(animation -> {
+            WindowManager.LayoutParams params = getWindow().getAttributes();
+            params.dimAmount = (Float) animation.getAnimatedValue();
+            getWindow().setAttributes(params);
+        });
+        fadeOut.addListener(new android.animation.AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(android.animation.Animator animation) {
+                ReminderActivity.super.finish();
+            }
+        });
+        fadeOut.start();
+    }
+
+    private void backToReminderList() {
+        returnToReminders = false;
+        showReminderList(false);
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (viewingReminderList) showMainScreen();
+        else if (returnToReminders) backToReminderList();
+        else super.onBackPressed();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        if (dialog != null && dialog.getButton(AlertDialog.BUTTON_NEUTRAL).isShown()
+        if (settingsButton != null && settingsButton.getVisibility() == View.VISIBLE
                 && reminders.canNotify()) {
-            input.setError(null);
-            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setVisibility(View.GONE);
+            inputLayout.setError(null);
+            settingsButton.setVisibility(View.GONE);
         }
     }
 
@@ -128,24 +508,21 @@ public final class ReminderActivity extends AppCompatActivity {
         if (input != null) {
             state.putString("draft", input.getText().toString());
             state.putBoolean("permissionRequested", permissionRequested);
-            state.putBoolean("showSettings",
-                    dialog.getButton(AlertDialog.BUTTON_NEUTRAL).getVisibility() == View.VISIBLE);
+            state.putBoolean("returnToReminders", returnToReminders);
+            state.putBoolean("showSettings", settingsButton.getVisibility() == View.VISIBLE);
         }
     }
 
     @Override
     protected void onDestroy() {
-        if (dialog != null) {
-            dialog.setOnDismissListener(null);
-            dialog.dismiss();
-        }
+        if (dialog != null) dialog.dismiss();
         super.onDestroy();
     }
 
     private void save() {
         String text = input.getText().toString().trim();
         if (text.isEmpty()) {
-            input.setError(getString(R.string.empty));
+            inputLayout.setError(getString(R.string.empty));
             return;
         }
         if (!reminders.canNotify()) {
@@ -161,9 +538,9 @@ public final class ReminderActivity extends AppCompatActivity {
             return;
         }
         if (reminderId != null && reminders.get(reminderId) == null) {
-            dialog.dismiss();
+            finish();
         } else if (reminders.save(reminderId, text)) {
-            dialog.dismiss();
+            returnAfterConfirmation();
         } else {
             Toast.makeText(this, R.string.save_error, Toast.LENGTH_SHORT).show();
         }
@@ -172,7 +549,7 @@ public final class ReminderActivity extends AppCompatActivity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(requestCode, permissions, results);
-        if (requestCode == NOTIFICATION_REQUEST && dialog != null && dialog.isShowing()) {
+        if (requestCode == NOTIFICATION_REQUEST) {
             if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) {
                 reminders.restore();
                 save();
@@ -183,8 +560,8 @@ public final class ReminderActivity extends AppCompatActivity {
     }
 
     private void showSettings() {
-        input.setError(getString(R.string.disabled));
-        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setVisibility(View.VISIBLE);
+        inputLayout.setError(getString(R.string.disabled));
+        settingsButton.setVisibility(View.VISIBLE);
     }
 
     private void openSettings() {
@@ -195,7 +572,7 @@ public final class ReminderActivity extends AppCompatActivity {
     private void showSnoozeMenu() {
         String text = input.getText().toString().trim();
         if (text.isEmpty()) {
-            input.setError(getString(R.string.empty));
+            inputLayout.setError(getString(R.string.empty));
             return;
         }
         if (!reminders.canNotify()) {
@@ -286,7 +663,7 @@ public final class ReminderActivity extends AppCompatActivity {
     }
 
     private String timeLabel(Calendar calendar) {
-        return new SimpleDateFormat("HH:mm", Locale.getDefault()).format(calendar.getTime());
+        return android.text.format.DateFormat.getTimeFormat(this).format(calendar.getTime());
     }
 
     private void pickDateTime() {
@@ -297,7 +674,8 @@ public final class ReminderActivity extends AppCompatActivity {
                     target.set(year, month, day, hour, minute, 0);
                     target.set(Calendar.MILLISECOND, 0);
                     snoozeAt(target.getTimeInMillis());
-                }, now.get(Calendar.HOUR_OF_DAY), now.get(Calendar.MINUTE), true).show(),
+                }, now.get(Calendar.HOUR_OF_DAY), now.get(Calendar.MINUTE),
+                android.text.format.DateFormat.is24HourFormat(this)).show(),
                 now.get(Calendar.YEAR), now.get(Calendar.MONTH),
                 now.get(Calendar.DAY_OF_MONTH)).show();
     }
@@ -305,11 +683,11 @@ public final class ReminderActivity extends AppCompatActivity {
     private void snoozeAt(long whenMillis) {
         String text = input.getText().toString().trim();
         if (text.isEmpty()) {
-            input.setError(getString(R.string.empty));
+            inputLayout.setError(getString(R.string.empty));
             return;
         }
         if (reminders.snooze(reminderId, text, whenMillis)) {
-            dialog.dismiss();
+            returnAfterConfirmation();
         } else {
             Toast.makeText(this, R.string.save_error, Toast.LENGTH_SHORT).show();
         }
