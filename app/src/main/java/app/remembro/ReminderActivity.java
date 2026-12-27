@@ -80,6 +80,13 @@ public final class ReminderActivity extends AppCompatActivity {
         screenRoot.setGravity(android.view.Gravity.CENTER);
         screenRoot.setBackgroundColor(android.graphics.Color.TRANSPARENT);
         screenRoot.setOnClickListener(ignored -> finish());
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(screenRoot,
+                (view, insets) -> {
+                    int imeHeight = insets.getInsets(
+                            androidx.core.view.WindowInsetsCompat.Type.ime()).bottom;
+                    view.setTranslationY(-imeHeight / 2f);
+                    return insets;
+                });
         int outer = dp(14);
         screenRoot.setPadding(outer, outer, outer, outer);
 
@@ -203,7 +210,7 @@ public final class ReminderActivity extends AppCompatActivity {
         screenRoot.addView(mainCard, new android.widget.LinearLayout.LayoutParams(-1, -2));
         setContentView(screenRoot);
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE
-                | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING);
+                | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         input.requestFocus();
         input.post(() -> {
             android.view.inputmethod.InputMethodManager keyboard =
