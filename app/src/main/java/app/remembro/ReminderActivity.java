@@ -85,6 +85,7 @@ public final class ReminderActivity extends AppCompatActivity {
         dialog.show();
         // Save is a filled Material3 button via the theme overlay above.
         View saveButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+        addButtonIcon((TextView) saveButton, R.drawable.ic_check);
         // Give Save some breathing room from Snooze.
         LinearLayout.LayoutParams saveParams =
                 (LinearLayout.LayoutParams) saveButton.getLayoutParams();
@@ -92,11 +93,22 @@ public final class ReminderActivity extends AppCompatActivity {
                 0, 0, 0);
         saveButton.setLayoutParams(saveParams);
         saveButton.setOnClickListener(ignored -> save());
-        dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener(ignored -> showSnoozeMenu());
+        TextView snoozeButton = dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
+        addButtonIcon(snoozeButton, R.drawable.ic_snooze);
+        snoozeButton.setOnClickListener(ignored -> showSnoozeMenu());
         dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(ignored -> openSettings());
         dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setVisibility(View.GONE);
         if (state != null && state.getBoolean("showSettings")) {
             showSettings();
+        }
+    }
+
+    private void addButtonIcon(TextView button, int drawableId) {
+        android.graphics.drawable.Drawable icon = getDrawable(drawableId);
+        if (icon != null) {
+            icon.setTintList(button.getTextColors());
+            button.setCompoundDrawablesWithIntrinsicBounds(icon, null, null, null);
+            button.setCompoundDrawablePadding(Math.round(8 * getResources().getDisplayMetrics().density));
         }
     }
 
