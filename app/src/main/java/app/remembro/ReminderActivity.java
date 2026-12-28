@@ -152,9 +152,19 @@ public final class ReminderActivity extends AppCompatActivity {
         input.setHintTextColor((onSurface & 0x00ffffff) | 0x99000000);
         input.setTextSize(16);
         input.setPadding(dp(16), dp(12), dp(16), dp(12));
-        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
-                | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
-        input.setMaxLines(5);
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        input.setSingleLine(true);
+        input.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
+        input.setOnEditorActionListener((view, actionId, event) -> {
+            if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_DONE
+                    || (event != null
+                    && event.getKeyCode() == android.view.KeyEvent.KEYCODE_ENTER
+                    && event.getAction() == android.view.KeyEvent.ACTION_UP)) {
+                save();
+                return true;
+            }
+            return false;
+        });
         input.setFilters(new InputFilter[] { new InputFilter.LengthFilter(MAX_LENGTH) });
         input.setText(state == null ? existing : state.getString("draft"));
         input.setSelection(input.length());
