@@ -1,18 +1,44 @@
 # RememBro
 
-A simple Android app for keeping reminders as notifications alongside your other notifications.
+RememBro is a lightweight Android app for keeping the things you need to remember visible in your notification shade. Write a short reminder and save it as an ongoing notification, so it stays alongside your other notifications instead of getting lost in a separate task list.
 
 ## Features
 
-- When you open the app, a popup appears with the title **“What do you want to remember?”**
-- Enter some text and confirm to create a notification with your reminder.
-- The notification includes two actions:
-  - **Edit** — edit the reminder.
-  - **Done** — permanently dismiss the notification.
-- Reminders reappear as notifications after you restart your phone.
+- Create and edit reminders from a simple, focused screen.
+- Keep multiple reminders and browse them in the in-app reminder list.
+- Snooze a reminder for a suggested time or choose a custom date and time.
+- Edit or mark a reminder as done directly from its notification.
+- Swipe a reminder notification away to mark it as done.
+- Restore reminders and pending snoozes after the device restarts.
 
-## Design Goals
+## How it works
 
-- Material Design
-- As few permissions as possible
-- As small and simple as possible
+1. Open RememBro and enter what you want to remember.
+2. Tap **Save** to show the reminder as an ongoing notification.
+3. Use the notification's **Edit** and **Done** actions, or open the app to manage your reminders.
+4. Tap **Snooze** in the app to hide a reminder until a suggested or chosen time.
+
+Reminders are stored on the device. Notifications must be allowed for reminders to appear. If notifications are disabled, the app provides a shortcut to the relevant Android settings.
+
+## Requirements
+
+- Android 8.0 (API 26) or later.
+- Android notification permission on versions that require it.
+- (Recommended) Unrestricted background usage for snoozing.
+
+## Build
+
+This project uses Gradle and the Android Gradle Plugin. To build a debug APK from the project root:
+
+```bash
+./gradlew assembleDebug
+```
+
+The APK is written to `app/build/outputs/apk/debug/`.
+
+## Project goals
+
+- Keep reminders quick to create and easy to see.
+- Follow Material Design conventions.
+- Request only the permissions needed for notifications and restoring reminders after a reboot.
+- Keep the app small and straightforward.
