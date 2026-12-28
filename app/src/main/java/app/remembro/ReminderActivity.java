@@ -24,6 +24,7 @@ import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.activity.OnBackPressedCallback;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
@@ -48,6 +49,7 @@ public final class ReminderActivity extends AppCompatActivity {
     private ImageView mainMenuIcon;
     private android.widget.LinearLayout screenRoot;
     private MaterialCardView mainCard;
+    private OnBackPressedCallback backCallback;
     private boolean viewingReminderList;
     private boolean returnToReminders;
     private boolean transitioning;
@@ -73,7 +75,7 @@ public final class ReminderActivity extends AppCompatActivity {
         int surface = themeColor(com.google.android.material.R.attr.colorSurface);
         int onSurface = themeColor(com.google.android.material.R.attr.colorOnSurface);
         int outline = themeColor(com.google.android.material.R.attr.colorOutline);
-        int primary = themeColor(com.google.android.material.R.attr.colorPrimary);
+        int primary = themeColor(androidx.appcompat.R.attr.colorPrimary);
         int onPrimary = themeColor(com.google.android.material.R.attr.colorOnPrimary);
         int strokeWidth = dp(1);
         screenRoot = new android.widget.LinearLayout(this);
@@ -219,6 +221,17 @@ public final class ReminderActivity extends AppCompatActivity {
         content.addView(settingsButton);
         screenRoot.addView(mainCard, new android.widget.LinearLayout.LayoutParams(-1, -2));
         setContentView(screenRoot);
+        backCallback = new OnBackPressedCallback(viewingReminderList || returnToReminders) {
+            @Override
+            public void handleOnBackPressed() {
+                if (viewingReminderList) {
+                    showMainScreen();
+                } else {
+                    backToReminderList();
+                }
+            }
+        };
+        getOnBackPressedDispatcher().addCallback(this, backCallback);
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE
                 | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         input.requestFocus();
@@ -256,6 +269,7 @@ public final class ReminderActivity extends AppCompatActivity {
                 (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
         if (keyboard != null) keyboard.hideSoftInputFromWindow(input.getWindowToken(), 0);
         viewingReminderList = true;
+        updateBackCallback();
 
         int surface = themeColor(com.google.android.material.R.attr.colorSurface);
         int onSurface = themeColor(com.google.android.material.R.attr.colorOnSurface);
@@ -404,6 +418,7 @@ public final class ReminderActivity extends AppCompatActivity {
 
     private void showMainScreen() {
         viewingReminderList = false;
+        updateBackCallback();
         mainHeading.setText(R.string.new_title);
         mainMenuIcon.setImageResource(R.drawable.ic_list);
         mainMenuButton.setContentDescription(getString(R.string.reminders));
@@ -415,6 +430,7 @@ public final class ReminderActivity extends AppCompatActivity {
         reminderId = id;
         returnToReminders = true;
         viewingReminderList = false;
+        updateBackCallback();
         input.setText(text);
         input.setSelection(input.length());
         mainHeading.setText(R.string.edit_title);
@@ -499,14 +515,14 @@ public final class ReminderActivity extends AppCompatActivity {
 
     private void backToReminderList() {
         returnToReminders = false;
+        updateBackCallback();
         showReminderList(false);
     }
 
-    @Override
-    public void onBackPressed() {
-        if (viewingReminderList) showMainScreen();
-        else if (returnToReminders) backToReminderList();
-        else super.onBackPressed();
+    private void updateBackCallback() {
+        if (backCallback != null) {
+            backCallback.setEnabled(viewingReminderList || returnToReminders);
+        }
     }
 
     @Override
