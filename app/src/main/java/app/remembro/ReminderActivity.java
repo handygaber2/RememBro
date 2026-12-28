@@ -87,11 +87,11 @@ public final class ReminderActivity extends AppCompatActivity {
                     view.setTranslationY(-imeHeight / 2f);
                     return insets;
                 });
-        int outer = dp(14);
+        int outer = dp(16);
         screenRoot.setPadding(outer, outer, outer, outer);
 
         mainCard = new MaterialCardView(this);
-        mainCard.setRadius(dp(40));
+        mainCard.setRadius(dp(28));
         mainCard.setCardElevation(0);
         mainCard.setCardBackgroundColor(surface);
         mainCard.setRippleColor(android.content.res.ColorStateList.valueOf(
@@ -100,7 +100,7 @@ public final class ReminderActivity extends AppCompatActivity {
         mainCard.setOnClickListener(ignored -> { });
         android.widget.LinearLayout content = new android.widget.LinearLayout(this);
         content.setOrientation(android.widget.LinearLayout.VERTICAL);
-        content.setPadding(dp(24), dp(38), dp(36), dp(32));
+        content.setPadding(dp(20), dp(24), dp(20), dp(24));
         mainCard.addView(content);
 
         android.widget.LinearLayout headingRow = new android.widget.LinearLayout(this);
@@ -108,7 +108,7 @@ public final class ReminderActivity extends AppCompatActivity {
         mainHeading = new TextView(this);
         mainHeading.setText(editing ? R.string.edit_title : R.string.new_title);
         mainHeading.setTextColor(onSurface);
-        mainHeading.setTextSize(26);
+        mainHeading.setTextSize(24);
         mainHeading.setTypeface(android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD));
         android.widget.LinearLayout.LayoutParams headingParams =
                 new android.widget.LinearLayout.LayoutParams(0, -2, 1);
@@ -136,12 +136,12 @@ public final class ReminderActivity extends AppCompatActivity {
 
         android.widget.LinearLayout.LayoutParams fieldParams =
                 new android.widget.LinearLayout.LayoutParams(-1, -2);
-        fieldParams.topMargin = dp(36);
+        fieldParams.topMargin = dp(24);
         inputLayout = new TextInputLayout(this);
         inputLayout.setHintEnabled(false);
         inputLayout.setBoxBackgroundMode(TextInputLayout.BOX_BACKGROUND_OUTLINE);
         inputLayout.setBoxBackgroundColor(surface);
-        inputLayout.setBoxCornerRadii(dp(40), dp(40), dp(40), dp(40));
+        inputLayout.setBoxCornerRadii(dp(24), dp(24), dp(24), dp(24));
         inputLayout.setBoxStrokeWidth(strokeWidth);
         inputLayout.setBoxStrokeWidthFocused(strokeWidth);
         inputLayout.setBoxStrokeColor(outline);
@@ -150,8 +150,8 @@ public final class ReminderActivity extends AppCompatActivity {
         input.setHint(R.string.hint);
         input.setTextColor(onSurface);
         input.setHintTextColor((onSurface & 0x00ffffff) | 0x99000000);
-        input.setTextSize(18);
-        input.setPadding(dp(22), dp(16), dp(22), dp(16));
+        input.setTextSize(16);
+        input.setPadding(dp(16), dp(12), dp(16), dp(12));
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
                 | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
         input.setMaxLines(5);
@@ -165,11 +165,11 @@ public final class ReminderActivity extends AppCompatActivity {
         actions.setGravity(android.view.Gravity.END | android.view.Gravity.CENTER_VERTICAL);
         android.widget.LinearLayout.LayoutParams actionParams =
                 new android.widget.LinearLayout.LayoutParams(-1, -2);
-        actionParams.topMargin = dp(28);
+        actionParams.topMargin = dp(20);
         MaterialButton snoozeButton = new MaterialButton(this, null,
                 com.google.android.material.R.attr.materialButtonOutlinedStyle);
         snoozeButton.setText(R.string.snooze);
-        snoozeButton.setTextSize(16);
+        snoozeButton.setTextSize(14);
         snoozeButton.setTextColor(onSurface);
         snoozeButton.setIconResource(R.drawable.ic_snooze);
         snoozeButton.setIconTint(android.content.res.ColorStateList.valueOf(onSurface));
@@ -177,19 +177,19 @@ public final class ReminderActivity extends AppCompatActivity {
         snoozeButton.setStrokeWidth(strokeWidth);
         snoozeButton.setRippleColor(android.content.res.ColorStateList.valueOf(
                 android.graphics.Color.TRANSPARENT));
-        snoozeButton.setCornerRadius(dp(40));
+        snoozeButton.setCornerRadius(dp(24));
         snoozeButton.setOnClickListener(ignored -> showSnoozeMenu());
         actions.addView(snoozeButton);
         MaterialButton saveButton = new MaterialButton(this);
         saveButton.setText(R.string.save);
-        saveButton.setTextSize(16);
+        saveButton.setTextSize(14);
         saveButton.setIconResource(R.drawable.ic_check);
         saveButton.setIconTint(android.content.res.ColorStateList.valueOf(onPrimary));
         saveButton.setBackgroundTintList(android.content.res.ColorStateList.valueOf(primary));
         saveButton.setTextColor(onPrimary);
         saveButton.setRippleColor(android.content.res.ColorStateList.valueOf(
                 android.graphics.Color.TRANSPARENT));
-        saveButton.setCornerRadius(dp(40));
+        saveButton.setCornerRadius(dp(24));
         saveButton.setOnClickListener(ignored -> save());
         android.widget.LinearLayout.LayoutParams saveParams =
                 new android.widget.LinearLayout.LayoutParams(-2, -2);
@@ -252,7 +252,7 @@ public final class ReminderActivity extends AppCompatActivity {
         int outline = themeColor(com.google.android.material.R.attr.colorOutline);
         int strokeWidth = dp(1);
         MaterialCardView page = new MaterialCardView(this);
-        page.setRadius(dp(40));
+        page.setRadius(dp(28));
         page.setCardElevation(0);
         page.setCardBackgroundColor(surface);
         page.setRippleColor(android.content.res.ColorStateList.valueOf(android.graphics.Color.TRANSPARENT));
@@ -260,7 +260,7 @@ public final class ReminderActivity extends AppCompatActivity {
         page.setOnClickListener(ignored -> { });
         android.widget.LinearLayout pageContent = new android.widget.LinearLayout(this);
         pageContent.setOrientation(android.widget.LinearLayout.VERTICAL);
-        pageContent.setPadding(dp(24), dp(38), dp(36), dp(32));
+        pageContent.setPadding(dp(20), dp(24), dp(20), dp(24));
         page.addView(pageContent);
 
         android.widget.LinearLayout header = new android.widget.LinearLayout(this);
@@ -268,7 +268,7 @@ public final class ReminderActivity extends AppCompatActivity {
         TextView title = new TextView(this);
         title.setText(R.string.reminders);
         title.setTextColor(onSurface);
-        title.setTextSize(26);
+        title.setTextSize(24);
         title.setTypeface(android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD));
         header.addView(title, new android.widget.LinearLayout.LayoutParams(0, -2, 1));
         header.addView(makeIconButton(R.drawable.ic_arrow_back, getString(R.string.back),
@@ -287,7 +287,7 @@ public final class ReminderActivity extends AppCompatActivity {
         };
         android.widget.LinearLayout.LayoutParams scrollParams =
                 new android.widget.LinearLayout.LayoutParams(-1, -2);
-        scrollParams.topMargin = dp(28);
+        scrollParams.topMargin = dp(20);
         pageContent.addView(scroll, scrollParams);
         android.widget.LinearLayout rows = new android.widget.LinearLayout(this);
         rows.setOrientation(android.widget.LinearLayout.VERTICAL);
@@ -307,12 +307,12 @@ public final class ReminderActivity extends AppCompatActivity {
             row.setStrokeColor(android.content.res.ColorStateList.valueOf(outline));
             android.widget.LinearLayout.LayoutParams rowParams =
                     new android.widget.LinearLayout.LayoutParams(-1, -2);
-            rowParams.bottomMargin = dp(16);
+            rowParams.bottomMargin = dp(12);
             rows.addView(row, rowParams);
 
             android.widget.LinearLayout rowContent = new android.widget.LinearLayout(this);
             rowContent.setGravity(android.view.Gravity.CENTER_VERTICAL);
-            rowContent.setPadding(dp(20), dp(16), dp(16), dp(16));
+            rowContent.setPadding(dp(16), dp(12), dp(12), dp(12));
             row.addView(rowContent);
             android.widget.LinearLayout textColumn = new android.widget.LinearLayout(this);
             textColumn.setOrientation(android.widget.LinearLayout.VERTICAL);
@@ -320,7 +320,7 @@ public final class ReminderActivity extends AppCompatActivity {
             TextView reminderText = new TextView(this);
             reminderText.setText(text);
             reminderText.setTextColor(onSurface);
-            reminderText.setTextSize(18);
+            reminderText.setTextSize(16);
             textColumn.addView(reminderText);
 
             long snoozedUntil = getSharedPreferences("reminders", MODE_PRIVATE)
@@ -363,8 +363,8 @@ public final class ReminderActivity extends AppCompatActivity {
             TextView empty = new TextView(this);
             empty.setText(R.string.no_reminders);
             empty.setTextColor(onSurface);
-            empty.setTextSize(18);
-            empty.setPadding(dp(20), dp(20), dp(20), dp(20));
+            empty.setTextSize(16);
+            empty.setPadding(dp(16), dp(16), dp(16), dp(16));
             rows.addView(empty);
         }
         transitionTo(page, forward);
