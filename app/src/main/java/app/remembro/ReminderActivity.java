@@ -96,6 +96,8 @@ public final class ReminderActivity extends AppCompatActivity {
         mainCard.setRadius(dp(28));
         mainCard.setCardElevation(0);
         mainCard.setCardBackgroundColor(surface);
+        mainCard.setStrokeWidth(strokeWidth);
+        mainCard.setStrokeColor(android.content.res.ColorStateList.valueOf(outline));
         mainCard.setRippleColor(android.content.res.ColorStateList.valueOf(
                 android.graphics.Color.TRANSPARENT));
         mainCard.setClickable(true);
@@ -279,6 +281,8 @@ public final class ReminderActivity extends AppCompatActivity {
         page.setRadius(dp(28));
         page.setCardElevation(0);
         page.setCardBackgroundColor(surface);
+        page.setStrokeWidth(strokeWidth);
+        page.setStrokeColor(android.content.res.ColorStateList.valueOf(outline));
         page.setRippleColor(android.content.res.ColorStateList.valueOf(android.graphics.Color.TRANSPARENT));
         page.setClickable(true);
         page.setOnClickListener(ignored -> { });
