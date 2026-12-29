@@ -24,7 +24,8 @@ final class Reminders {
     static final String DONE = "app.remembro.DONE";
     static final String SNOOZE = "app.remembro.SNOOZE";
     private static final String CHANNEL = "reminders_default";
-    private static final String SNOOZE_CHANNEL = "reminders_snooze_alert";
+    private static final String LEGACY_SNOOZE_CHANNEL = "reminders_snooze_alert";
+    private static final String SNOOZE_CHANNEL = "reminders_snooze_alert_v2";
     private static final String GROUP = "app.remembro.REMINDERS";
     private static final int NOTIFICATION_ID = 1;
 
@@ -72,6 +73,7 @@ final class Reminders {
     }
 
     boolean canNotify() {
+        notifications.deleteNotificationChannel(LEGACY_SNOOZE_CHANNEL);
         notifications.createNotificationChannel(new NotificationChannel(
                 CHANNEL, context.getString(R.string.channel_name),
                 NotificationManager.IMPORTANCE_DEFAULT));
@@ -83,6 +85,7 @@ final class Reminders {
                         .setUsage(AudioAttributes.USAGE_NOTIFICATION)
                         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                         .build());
+        snoozeChannel.enableVibration(true);
         notifications.createNotificationChannel(snoozeChannel);
         return notifications.areNotificationsEnabled()
                 && notifications.getNotificationChannel(CHANNEL).getImportance()
