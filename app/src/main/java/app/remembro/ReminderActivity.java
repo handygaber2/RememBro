@@ -72,11 +72,39 @@ public final class ReminderActivity extends AppCompatActivity {
     private boolean saveConfirmationPending;
     private boolean snoozeDialogClosing;
     private View snoozeDimOverlay;
+    private View activeDeleteConfirmationView;
+    private Runnable activeDeleteCancellation;
+    private boolean swallowOutsideDeleteTouch;
     private View lastDragTarget;
     private boolean lastDragAfter;
     private final java.util.IdentityHashMap<View, android.animation.ValueAnimator>
             rowSpringAnimations = new java.util.IdentityHashMap<>();
     private int reorderAnimationGeneration;
+
+    @Override
+    public boolean dispatchTouchEvent(android.view.MotionEvent event) {
+        if (event.getActionMasked() == android.view.MotionEvent.ACTION_DOWN
+                && activeDeleteConfirmationView != null
+                && activeDeleteCancellation != null) {
+            android.graphics.Rect bounds = new android.graphics.Rect();
+            boolean visible = activeDeleteConfirmationView.getGlobalVisibleRect(bounds);
+            if (!visible || !bounds.contains((int) event.getRawX(), (int) event.getRawY())) {
+                Runnable cancel = activeDeleteCancellation;
+                activeDeleteConfirmationView = null;
+                activeDeleteCancellation = null;
+                cancel.run();
+                swallowOutsideDeleteTouch = true;
+            }
+        }
+        if (swallowOutsideDeleteTouch) {
+            if (event.getActionMasked() == android.view.MotionEvent.ACTION_UP
+                    || event.getActionMasked() == android.view.MotionEvent.ACTION_CANCEL) {
+                swallowOutsideDeleteTouch = false;
+            }
+            return true;
+        }
+        return super.dispatchTouchEvent(event);
+    }
 
     @Override
     protected void onCreate(Bundle state) {
@@ -102,7 +130,7 @@ public final class ReminderActivity extends AppCompatActivity {
         int onSecondaryContainer = themeColor(
                 com.google.android.material.R.attr.colorOnSecondaryContainer);
         int inputContainer = themeColor(
-                com.google.android.material.R.attr.colorSurfaceContainerHigh);
+                com.google.android.material.R.attr.colorSurfaceContainerHighest);
         int onSurfaceVariant = themeColor(
                 com.google.android.material.R.attr.colorOnSurfaceVariant);
         screenRoot = new android.widget.LinearLayout(this);
@@ -220,7 +248,7 @@ public final class ReminderActivity extends AppCompatActivity {
         snoozeButton.setStrokeWidth(0);
         snoozeButton.setRippleColor(android.content.res.ColorStateList.valueOf(
                 android.graphics.Color.TRANSPARENT));
-        snoozeButton.setShapeAppearanceModel(buttonShape(dp(32), dp(12), dp(12), dp(32)));
+        snoozeButton.setShapeAppearanceModel(buttonShape(dp(32), dp(32), dp(32), dp(32)));
         snoozeButton.setInsetLeft(0);
         snoozeButton.setInsetRight(0);
         snoozeButton.setInsetTop(0);
@@ -228,18 +256,20 @@ public final class ReminderActivity extends AppCompatActivity {
         snoozeButton.setMinHeight(dp(64));
         snoozeButton.setOnClickListener(ignored -> showSnoozeMenu(snoozeButton));
         android.widget.LinearLayout.LayoutParams snoozeParams =
-                new android.widget.LinearLayout.LayoutParams(0, dp(64), 1f);
+                new android.widget.LinearLayout.LayoutParams(0, dp(64), 0.8f);
         actions.addView(snoozeButton, snoozeParams);
         saveButton = new MaterialButton(this);
         saveButton.setText(R.string.save);
         saveButton.setTextSize(16);
         saveButton.setIconResource(R.drawable.ic_check);
+        saveButton.setIconGravity(MaterialButton.ICON_GRAVITY_TEXT_START);
+        saveButton.setGravity(android.view.Gravity.CENTER);
         saveButton.setIconTint(android.content.res.ColorStateList.valueOf(onPrimary));
         saveButton.setBackgroundTintList(android.content.res.ColorStateList.valueOf(primary));
         saveButton.setTextColor(onPrimary);
         saveButton.setRippleColor(android.content.res.ColorStateList.valueOf(
                 android.graphics.Color.TRANSPARENT));
-        saveButton.setShapeAppearanceModel(buttonShape(dp(12), dp(32), dp(32), dp(12)));
+        saveButton.setShapeAppearanceModel(buttonShape(dp(32), dp(32), dp(32), dp(32)));
         saveButton.setInsetLeft(0);
         saveButton.setInsetRight(0);
         saveButton.setInsetTop(0);
@@ -466,28 +496,52 @@ public final class ReminderActivity extends AppCompatActivity {
             actionGroup.setOrientation(android.widget.LinearLayout.HORIZONTAL);
             actions.addView(actionGroup, new android.widget.LinearLayout.LayoutParams(
                     dp(98), dp(48)));
-            actionGroup.addView(makeGroupedActionButton(R.drawable.ic_edit,
-                    getString(R.string.edit), true, () -> {
-                showEditReminder(id, text);
-            }), new android.widget.LinearLayout.LayoutParams(dp(49), dp(48)));
+            FrameLayout editButton = makeGroupedActionButton(R.drawable.ic_edit,
+                    getString(R.string.edit), true, () -> { });
+            setEditButtonStyle(editButton);
+            android.widget.LinearLayout.LayoutParams editParams =
+                    new android.widget.LinearLayout.LayoutParams(dp(49), dp(48));
+            actionGroup.addView(editButton, editParams);
             FrameLayout deleteButton = makeGroupedActionButton(R.drawable.ic_delete,
                     getString(R.string.delete), false, () -> { });
+            setDeleteButtonStyle(deleteButton);
             android.widget.LinearLayout.LayoutParams deleteParams =
                     new android.widget.LinearLayout.LayoutParams(dp(49), dp(48));
             actionGroup.addView(deleteButton, deleteParams);
             boolean[] confirmingDelete = {false};
+            Runnable cancelDelete = () -> {
+                confirmingDelete[0] = false;
+                if (activeDeleteConfirmationView == actionGroup) {
+                    activeDeleteConfirmationView = null;
+                    activeDeleteCancellation = null;
+                }
+                restoreDeleteButton(editButton, deleteButton, actionGroup,
+                        editParams, deleteParams, rowContent, textColumn, actions,
+                        actionsParams);
+            };
+            editButton.setOnClickListener(ignored -> {
+                if (confirmingDelete[0]) cancelDelete.run();
+                else showEditReminder(id, text);
+            });
             deleteButton.setOnClickListener(ignored -> {
                 if (!confirmingDelete[0]) {
                     confirmingDelete[0] = true;
-                    showDeleteConfirmation(deleteButton, actionGroup, deleteParams);
+                    activeDeleteConfirmationView = actionGroup;
+                    activeDeleteCancellation = cancelDelete;
+                    showDeleteConfirmation(editButton, deleteButton, actionGroup,
+                            editParams, deleteParams, rowContent, textColumn, actions,
+                            actionsParams);
                     return;
                 }
                 if (reminders.done(id)) {
-                    animateReminderRemoval(rows, row);
+                    if (activeDeleteConfirmationView == actionGroup) {
+                        activeDeleteConfirmationView = null;
+                        activeDeleteCancellation = null;
+                    }
+                    animateReminderRemoval(rows, rowOrder, row);
                 } else {
                     Toast.makeText(this, R.string.done_error, Toast.LENGTH_SHORT).show();
-                    confirmingDelete[0] = false;
-                    restoreDeleteButton(deleteButton, actionGroup, deleteParams);
+                    cancelDelete.run();
                 }
             });
 
@@ -621,10 +675,10 @@ public final class ReminderActivity extends AppCompatActivity {
             boolean last = index == lastIndex;
             com.google.android.material.shape.ShapeAppearanceModel.Builder shape =
                     com.google.android.material.shape.ShapeAppearanceModel.builder();
-            shape.setTopLeftCornerSize(first ? dp(32) : 0)
-                    .setTopRightCornerSize(first ? dp(32) : 0)
-                    .setBottomRightCornerSize(last ? dp(32) : 0)
-                    .setBottomLeftCornerSize(last ? dp(32) : 0);
+            shape.setTopLeftCornerSize(first ? dp(32) : dp(8))
+                    .setTopRightCornerSize(first ? dp(32) : dp(8))
+                    .setBottomRightCornerSize(last ? dp(32) : dp(8))
+                    .setBottomLeftCornerSize(last ? dp(32) : dp(8));
             row.setShapeAppearanceModel(shape.build());
             android.widget.LinearLayout.LayoutParams params =
                     (android.widget.LinearLayout.LayoutParams) row.getLayoutParams();
@@ -671,7 +725,8 @@ public final class ReminderActivity extends AppCompatActivity {
         if (spring != null) spring.cancel();
     }
 
-    private void animateReminderRemoval(android.widget.LinearLayout rows, View row) {
+    private void animateReminderRemoval(android.widget.LinearLayout rows,
+            ArrayList<View> rowOrder, View row) {
         cancelReminderSpring(row);
         row.setEnabled(false);
         android.widget.LinearLayout.LayoutParams params =
@@ -701,8 +756,11 @@ public final class ReminderActivity extends AppCompatActivity {
             @Override
             public void onAnimationEnd(android.animation.Animator animation) {
                 rows.removeView(row);
+                rowOrder.remove(row);
                 if (rows.getChildCount() == 0) {
                     rows.addView(createEmptyReminderView());
+                } else {
+                    updateReminderGroupShapes(rowOrder);
                 }
             }
         });
@@ -756,7 +814,7 @@ public final class ReminderActivity extends AppCompatActivity {
                 new android.graphics.drawable.GradientDrawable();
         background.setColor(surface);
         float outer = dp(16);
-        float inner = 0;
+        float inner = dp(4);
         background.setCornerRadii(firstInGroup
                 ? new float[]{outer, outer, inner, inner, inner, inner, outer, outer}
                 : new float[]{inner, inner, outer, outer, outer, outer, inner, inner});
@@ -767,9 +825,54 @@ public final class ReminderActivity extends AppCompatActivity {
                         0x22000000 | (outline & 0x00ffffff)), inset, null));
     }
 
-    private void showDeleteConfirmation(FrameLayout deleteButton,
+    private void setEditButtonStyle(FrameLayout editButton) {
+        setGroupedActionButtonBackground(editButton, true,
+                themeColor(com.google.android.material.R.attr.colorSecondary));
+        if (editButton.getChildAt(0) instanceof ImageView) {
+            ((ImageView) editButton.getChildAt(0)).setColorFilter(themeColor(
+                    com.google.android.material.R.attr.colorOnSecondary));
+        }
+    }
+
+    private void setDeleteButtonStyle(FrameLayout deleteButton) {
+        setGroupedActionButtonBackground(deleteButton, false,
+                themeColor(com.google.android.material.R.attr.colorSecondary));
+        if (deleteButton.getChildAt(0) instanceof ImageView) {
+            ((ImageView) deleteButton.getChildAt(0)).setColorFilter(themeColor(
+                    com.google.android.material.R.attr.colorOnSecondary));
+        }
+    }
+
+    private void showDeleteConfirmation(FrameLayout editButton, FrameLayout deleteButton,
             android.widget.LinearLayout actionGroup,
-            android.widget.LinearLayout.LayoutParams deleteParams) {
+            android.widget.LinearLayout.LayoutParams editParams,
+            android.widget.LinearLayout.LayoutParams deleteParams,
+            android.widget.LinearLayout rowContent, android.widget.LinearLayout textColumn,
+            android.widget.LinearLayout actions,
+            android.widget.LinearLayout.LayoutParams actionsParams) {
+        setDeleteConfirmationLayout(rowContent, textColumn, actions, actionsParams, true);
+        editButton.setContentDescription(getString(R.string.cancel));
+        editButton.removeAllViews();
+        android.widget.LinearLayout cancelContent = new android.widget.LinearLayout(this);
+        cancelContent.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+        cancelContent.setGravity(android.view.Gravity.CENTER);
+        TextView cancelLabel = new TextView(this);
+        cancelLabel.setText(R.string.cancel);
+        cancelLabel.setTextSize(14);
+        cancelLabel.setTextColor(themeColor(com.google.android.material.R.attr.colorOnSecondary));
+        cancelContent.addView(cancelLabel,
+                new android.widget.LinearLayout.LayoutParams(-2, -2));
+        ImageView close = new ImageView(this);
+        close.setImageResource(R.drawable.ic_close);
+        close.setColorFilter(themeColor(com.google.android.material.R.attr.colorOnSecondary));
+        android.widget.LinearLayout.LayoutParams closeParams =
+                new android.widget.LinearLayout.LayoutParams(dp(20), dp(20));
+        closeParams.leftMargin = dp(8);
+        cancelContent.addView(close, closeParams);
+        editButton.addView(cancelContent, new FrameLayout.LayoutParams(-1, -1));
+        setGroupedActionButtonBackground(editButton, true,
+                themeColor(com.google.android.material.R.attr.colorSecondary));
+
         deleteButton.setContentDescription(getString(R.string.delete_confirmation));
         deleteButton.removeAllViews();
         android.widget.LinearLayout content = new android.widget.LinearLayout(this);
@@ -790,42 +893,96 @@ public final class ReminderActivity extends AppCompatActivity {
         deleteButton.addView(content, new FrameLayout.LayoutParams(-1, -1));
         setGroupedActionButtonBackground(deleteButton, false,
                 themeColor(androidx.appcompat.R.attr.colorError));
-        animateDeleteButtonWidth(deleteButton, actionGroup, deleteParams, dp(126));
+        animateActionButtonWidths(actionGroup, editButton, editParams, dp(112),
+                deleteButton, deleteParams, dp(112));
     }
 
-    private void restoreDeleteButton(FrameLayout deleteButton,
+    private void restoreDeleteButton(FrameLayout editButton, FrameLayout deleteButton,
             android.widget.LinearLayout actionGroup,
-            android.widget.LinearLayout.LayoutParams deleteParams) {
+            android.widget.LinearLayout.LayoutParams editParams,
+            android.widget.LinearLayout.LayoutParams deleteParams,
+            android.widget.LinearLayout rowContent, android.widget.LinearLayout textColumn,
+            android.widget.LinearLayout actions,
+            android.widget.LinearLayout.LayoutParams actionsParams) {
+        setDeleteConfirmationLayout(rowContent, textColumn, actions, actionsParams, false);
+        editButton.setContentDescription(getString(R.string.edit));
+        editButton.removeAllViews();
+        ImageView editIcon = new ImageView(this);
+        editIcon.setImageResource(R.drawable.ic_edit);
+        editIcon.setColorFilter(themeColor(
+                com.google.android.material.R.attr.colorOnSecondaryContainer));
+        editButton.addView(editIcon, new FrameLayout.LayoutParams(dp(24), dp(24),
+                android.view.Gravity.CENTER));
+        setEditButtonStyle(editButton);
+
         deleteButton.setContentDescription(getString(R.string.delete));
         deleteButton.removeAllViews();
         ImageView icon = new ImageView(this);
         icon.setImageResource(R.drawable.ic_delete);
         icon.setColorFilter(themeColor(
-                com.google.android.material.R.attr.colorOnSecondaryContainer));
+                com.google.android.material.R.attr.colorOnSecondary));
         deleteButton.addView(icon, new FrameLayout.LayoutParams(dp(24), dp(24),
                 android.view.Gravity.CENTER));
-        setGroupedActionButtonBackground(deleteButton, false,
-                themeColor(com.google.android.material.R.attr.colorSecondaryContainer));
-        animateDeleteButtonWidth(deleteButton, actionGroup, deleteParams, dp(49));
+        setDeleteButtonStyle(deleteButton);
+        animateActionButtonWidths(actionGroup, editButton, editParams, dp(49),
+                deleteButton, deleteParams, dp(49));
     }
 
-    private void animateDeleteButtonWidth(FrameLayout deleteButton,
-            android.widget.LinearLayout actionGroup,
-            android.widget.LinearLayout.LayoutParams deleteParams, int targetWidth) {
-        int startWidth = deleteParams.width;
+    private void setDeleteConfirmationLayout(android.widget.LinearLayout rowContent,
+            android.widget.LinearLayout textColumn, android.widget.LinearLayout actions,
+            android.widget.LinearLayout.LayoutParams actionsParams, boolean confirming) {
+        android.widget.LinearLayout.LayoutParams textParams =
+                (android.widget.LinearLayout.LayoutParams) textColumn.getLayoutParams();
+        rowContent.setOrientation(confirming
+                ? android.widget.LinearLayout.VERTICAL : android.widget.LinearLayout.HORIZONTAL);
+        rowContent.setGravity(confirming
+                ? android.view.Gravity.START : android.view.Gravity.CENTER_VERTICAL);
+        textParams.width = confirming ? -1 : 0;
+        textParams.weight = confirming ? 0f : 1f;
+        textColumn.setLayoutParams(textParams);
+        actionsParams.leftMargin = confirming ? 0 : dp(12);
+        actionsParams.topMargin = confirming ? dp(12) : 0;
+        actionsParams.gravity = confirming ? android.view.Gravity.END
+                : android.view.Gravity.CENTER_VERTICAL;
+        actions.setLayoutParams(actionsParams);
+    }
+
+    private void animateActionButtonWidths(android.widget.LinearLayout actionGroup,
+            FrameLayout editButton,
+            android.widget.LinearLayout.LayoutParams editParams, int targetEditWidth,
+            FrameLayout deleteButton,
+            android.widget.LinearLayout.LayoutParams deleteParams, int targetDeleteWidth) {
+        Object previous = actionGroup.getTag();
+        if (previous instanceof android.animation.ValueAnimator) {
+            ((android.animation.ValueAnimator) previous).cancel();
+        }
+        int startEditWidth = editParams.width;
+        int startDeleteWidth = deleteParams.width;
         int startGroupWidth = actionGroup.getLayoutParams().width;
-        int targetGroupWidth = dp(49) + targetWidth;
+        int targetGroupWidth = targetEditWidth + targetDeleteWidth;
         android.animation.ValueAnimator width =
                 android.animation.ValueAnimator.ofFloat(0f, 1f);
+        actionGroup.setTag(width);
         width.setDuration(220);
         width.setInterpolator(EXPRESSIVE_DEFAULT_SPATIAL);
         width.addUpdateListener(animation -> {
             float progress = (float) animation.getAnimatedValue();
-            deleteParams.width = Math.round(startWidth + (targetWidth - startWidth) * progress);
-            actionGroup.getLayoutParams().width = Math.round(
-                    startGroupWidth + (targetGroupWidth - startGroupWidth) * progress);
+            editParams.width = Math.round(startEditWidth
+                    + (targetEditWidth - startEditWidth) * progress);
+            deleteParams.width = Math.round(startDeleteWidth
+                    + (targetDeleteWidth - startDeleteWidth) * progress);
+            ViewGroup.LayoutParams groupParams = actionGroup.getLayoutParams();
+            groupParams.width = Math.round(startGroupWidth
+                    + (targetGroupWidth - startGroupWidth) * progress);
+            editButton.setLayoutParams(editParams);
             deleteButton.setLayoutParams(deleteParams);
-            actionGroup.requestLayout();
+            actionGroup.setLayoutParams(groupParams);
+        });
+        width.addListener(new android.animation.AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(android.animation.Animator animation) {
+                if (actionGroup.getTag() == width) actionGroup.setTag(null);
+            }
         });
         width.start();
     }
@@ -1210,7 +1367,7 @@ public final class ReminderActivity extends AppCompatActivity {
         params.width = 0;
         params.weight = 1.2f;
         saveButton.setLayoutParams(params);
-        saveButton.setShapeAppearanceModel(buttonShape(dp(12), dp(32), dp(32), dp(12)));
+        saveButton.setShapeAppearanceModel(buttonShape(dp(32), dp(32), dp(32), dp(32)));
         saveButton.setAlpha(1f);
         saveButton.setScaleX(1f);
         saveButton.setScaleY(1f);
@@ -1223,9 +1380,9 @@ public final class ReminderActivity extends AppCompatActivity {
         android.widget.LinearLayout.LayoutParams params =
                 (android.widget.LinearLayout.LayoutParams) snoozeButton.getLayoutParams();
         params.width = 0;
-        params.weight = 1f;
+        params.weight = 0.8f;
         snoozeButton.setLayoutParams(params);
-        snoozeButton.setShapeAppearanceModel(buttonShape(dp(32), dp(12), dp(12), dp(32)));
+        snoozeButton.setShapeAppearanceModel(buttonShape(dp(32), dp(32), dp(32), dp(32)));
         snoozeButton.setAlpha(1f);
         snoozeButton.setScaleX(1f);
         snoozeButton.setScaleY(1f);
@@ -1393,8 +1550,8 @@ public final class ReminderActivity extends AppCompatActivity {
                                 || choices.get(position - 1).header;
                         boolean lastInGroup = position == choices.size() - 1
                                 || choices.get(position + 1).header;
-                        float top = customChoice || firstInGroup ? dp(32) : 0;
-                        float bottom = customChoice || lastInGroup ? dp(32) : 0;
+                        float top = customChoice || firstInGroup ? dp(32) : dp(8);
+                        float bottom = customChoice || lastInGroup ? dp(32) : dp(8);
                         base.setCornerRadii(new float[]{top, top, top, top,
                                 bottom, bottom, bottom, bottom});
                         android.content.res.ColorStateList ripple =
