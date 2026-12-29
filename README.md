@@ -1,4 +1,4 @@
-![RememBro logo](images/remembro-icon-round.webp)
+<img src="images/remembro-icon-round.webp" alt="RememBro logo" width="160">
 
 # RememBro
 
