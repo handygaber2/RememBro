@@ -10,6 +10,8 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.drawable.Icon;
 import android.net.Uri;
+import android.media.AudioAttributes;
+import android.provider.Settings;
 
 import java.util.UUID;
 import java.util.ArrayList;
@@ -22,6 +24,8 @@ final class Reminders {
     static final String DONE = "app.remembro.DONE";
     static final String SNOOZE = "app.remembro.SNOOZE";
     private static final String CHANNEL = "reminders_default";
+    private static final String LEGACY_SNOOZE_CHANNEL = "reminders_snooze_alert";
+    private static final String SNOOZE_CHANNEL = "reminders_snooze_alert_v2";
     private static final String GROUP = "app.remembro.REMINDERS";
     private static final int NOTIFICATION_ID = 1;
 
@@ -69,9 +73,20 @@ final class Reminders {
     }
 
     boolean canNotify() {
+        notifications.deleteNotificationChannel(LEGACY_SNOOZE_CHANNEL);
         notifications.createNotificationChannel(new NotificationChannel(
                 CHANNEL, context.getString(R.string.channel_name),
                 NotificationManager.IMPORTANCE_DEFAULT));
+        NotificationChannel snoozeChannel = new NotificationChannel(
+                SNOOZE_CHANNEL, context.getString(R.string.snoozed_reminders_channel_name),
+                NotificationManager.IMPORTANCE_DEFAULT);
+        snoozeChannel.setSound(Settings.System.DEFAULT_NOTIFICATION_URI,
+                new AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build());
+        snoozeChannel.enableVibration(true);
+        notifications.createNotificationChannel(snoozeChannel);
         return notifications.areNotificationsEnabled()
                 && notifications.getNotificationChannel(CHANNEL).getImportance()
                    != NotificationManager.IMPORTANCE_NONE;
@@ -117,7 +132,7 @@ final class Reminders {
         if (text != null) {
             reminders.edit().remove("snoozedUntil:" + id).commit();
             if (canNotify()) {
-                refreshNotificationOrder();
+                refreshNotificationOrder(id);
             }
         }
     }
@@ -176,6 +191,10 @@ final class Reminders {
     }
 
     private void refreshNotificationOrder() {
+        refreshNotificationOrder(null);
+    }
+
+    private void refreshNotificationOrder(String alertId) {
         if (!canNotify()) return;
         List<String> ids = orderedIds();
         int activeCount = 0;
@@ -183,7 +202,7 @@ final class Reminders {
             String text = get(id);
             long until = reminders.getLong("snoozedUntil:" + id, 0);
             if (text == null || until > System.currentTimeMillis()) continue;
-            post(id, text, activeCount++);
+            post(id, text, activeCount++, id.equals(alertId) ? SNOOZE_CHANNEL : CHANNEL);
         }
         if (activeCount == 0) {
             notifications.cancel("reminders-summary", NOTIFICATION_ID);
@@ -227,7 +246,7 @@ final class Reminders {
                 .appendPath(id).build();
     }
 
-    private void post(String id, String text, int order) {
+    private void post(String id, String text, int order, String channel) {
         Uri data = uriFor(id);
         Intent edit = new Intent(context, ReminderActivity.class).setAction(EDIT).setData(data);
         Intent done = new Intent(context, ReminderReceiver.class).setAction(DONE).setData(data);
@@ -237,7 +256,7 @@ final class Reminders {
                 context, 0, done, PendingIntent.FLAG_IMMUTABLE);
         PendingIntent deleteReminder = PendingIntent.getBroadcast(
                 context, 2, done, PendingIntent.FLAG_IMMUTABLE);
-        Notification notification = new Notification.Builder(context, CHANNEL)
+        Notification notification = new Notification.Builder(context, channel)
                 .setSmallIcon(R.drawable.ic_reminder)
                 .setContentText(text)
                 .setStyle(new Notification.BigTextStyle().bigText(text))
