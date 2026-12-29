@@ -1,6 +1,8 @@
-<img src="images/remembro-icon-round.webp" alt="RememBro logo" width="160">
+<p align="center">
+  <img src="images/remembro-icon-round.webp" alt="RememBro logo" width="80">
+</p>
 
-# RememBro
+<h1 align="center">RememBro</h1>
 
 RememBro is a lightweight Android app for keeping the things you need to remember visible in your notification shade. Write a short reminder and save it as an ongoing notification, so it stays alongside your other notifications instead of getting lost in a separate task list.
 
