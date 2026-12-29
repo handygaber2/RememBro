@@ -56,6 +56,8 @@ public final class ReminderActivity extends AppCompatActivity {
     private boolean closing;
     private String reminderId;
     private boolean permissionRequested;
+    private View lastDragTarget;
+    private boolean lastDragAfter;
     private final java.util.IdentityHashMap<View, android.animation.ValueAnimator>
             rowSpringAnimations = new java.util.IdentityHashMap<>();
 
@@ -319,6 +321,7 @@ public final class ReminderActivity extends AppCompatActivity {
         android.widget.LinearLayout rows = new android.widget.LinearLayout(this);
         rows.setOrientation(android.widget.LinearLayout.VERTICAL);
         scroll.addView(rows);
+        ArrayList<View> rowOrder = new ArrayList<>();
 
         int count = 0;
         for (String id : reminders.orderedIds()) {
@@ -336,6 +339,7 @@ public final class ReminderActivity extends AppCompatActivity {
                     new android.widget.LinearLayout.LayoutParams(-1, -2);
             rowParams.bottomMargin = dp(12);
             rows.addView(row, rowParams);
+            rowOrder.add(row);
 
             android.widget.LinearLayout rowContent = new android.widget.LinearLayout(this);
             rowContent.setGravity(android.view.Gravity.CENTER_VERTICAL);
@@ -417,29 +421,38 @@ public final class ReminderActivity extends AppCompatActivity {
             });
             row.setOnDragListener((target, event) -> {
                 if (event.getAction() == android.view.DragEvent.ACTION_DRAG_ENDED) {
+                    lastDragTarget = null;
                     return true;
                 }
                 View dragged = (View) event.getLocalState();
                 if (dragged == null) return false;
-                if (event.getAction() == android.view.DragEvent.ACTION_DRAG_STARTED) return true;
+                if (event.getAction() == android.view.DragEvent.ACTION_DRAG_STARTED) {
+                    lastDragTarget = null;
+                    return true;
+                }
                 if (event.getAction() == android.view.DragEvent.ACTION_DRAG_ENTERED
                         || event.getAction() == android.view.DragEvent.ACTION_DRAG_LOCATION) {
-                    int from = rows.indexOfChild(dragged);
-                    int targetIndex = rows.indexOfChild(target);
+                    boolean after = event.getY() >= target.getHeight() / 2f;
+                    if (target == lastDragTarget && after == lastDragAfter) return true;
+                    lastDragTarget = target;
+                    lastDragAfter = after;
+                    int from = rowOrder.indexOf(dragged);
+                    int targetIndex = rowOrder.indexOf(target);
                     if (from >= 0 && targetIndex >= 0 && dragged != target) {
-                        int insertAt = targetIndex + (event.getY() >= target.getHeight() / 2f ? 1 : 0);
+                        int insertAt = targetIndex + (after ? 1 : 0);
                         if (from < insertAt) insertAt--;
-                        insertAt = Math.max(0, Math.min(insertAt, rows.getChildCount() - 1));
+                        insertAt = Math.max(0, Math.min(insertAt, rowOrder.size() - 1));
                         if (from != insertAt) {
-                            moveReminderRow(rows, dragged, insertAt);
+                            moveReminderRow(rowOrder, dragged, insertAt);
                         }
                     }
                     return true;
                 }
                 if (event.getAction() == android.view.DragEvent.ACTION_DROP) {
+                    lastDragTarget = null;
                     ArrayList<String> order = new ArrayList<>();
-                    for (int i = 0; i < rows.getChildCount(); i++) {
-                        Object tag = rows.getChildAt(i).getTag();
+                    for (View orderedRow : rowOrder) {
+                        Object tag = orderedRow.getTag();
                         if (tag instanceof String) order.add((String) tag);
                     }
                     reminders.setOrder(order);
@@ -459,29 +472,30 @@ public final class ReminderActivity extends AppCompatActivity {
         transitionTo(page, forward);
     }
 
-    private void moveReminderRow(android.widget.LinearLayout rows, View dragged, int insertAt) {
-        java.util.IdentityHashMap<View, Float> oldPositions = new java.util.IdentityHashMap<>();
-        for (int i = 0; i < rows.getChildCount(); i++) {
-            View child = rows.getChildAt(i);
-            oldPositions.put(child, child.getY());
-            cancelReminderSpring(child);
+    private void moveReminderRow(ArrayList<View> rowOrder, View dragged, int insertAt) {
+        int from = rowOrder.indexOf(dragged);
+        if (from < 0 || from == insertAt) return;
+        rowOrder.remove(from);
+        rowOrder.add(insertAt, dragged);
+        int targetTop = 0;
+        for (int slot = 0; slot < rowOrder.size(); slot++) {
+            View row = rowOrder.get(slot);
+            animateReminderSpringTo(row, targetTop - row.getTop());
+            android.widget.LinearLayout.LayoutParams params =
+                    (android.widget.LinearLayout.LayoutParams) row.getLayoutParams();
+            targetTop += row.getHeight() + params.topMargin + params.bottomMargin;
         }
-        rows.removeView(dragged);
-        rows.addView(dragged, insertAt);
-        rows.post(() -> {
-            for (int i = 0; i < rows.getChildCount(); i++) {
-                View child = rows.getChildAt(i);
-                Float oldY = oldPositions.get(child);
-                if (oldY == null) continue;
-                animateReminderSpring(child, oldY - child.getTop());
-            }
-        });
     }
 
     private void animateReminderSpring(View row, float startOffset) {
+        animateReminderSpringTo(row, row.getTranslationY() - startOffset);
+    }
+
+    private void animateReminderSpringTo(View row, float targetTranslation) {
         cancelReminderSpring(row);
+        float startOffset = row.getTranslationY() - targetTranslation;
         if (Math.abs(startOffset) < dp(1) / 2f) {
-            row.setTranslationY(0f);
+            row.setTranslationY(targetTranslation);
             return;
         }
         final float dampingRatio = 0.92f;
@@ -496,13 +510,13 @@ public final class ReminderActivity extends AppCompatActivity {
             float oscillation = (float) (Math.cos(dampedFrequency * seconds)
                     + (dampingRatio * naturalFrequency / dampedFrequency)
                     * Math.sin(dampedFrequency * seconds));
-            row.setTranslationY(startOffset * decay * oscillation);
+            row.setTranslationY(targetTranslation + startOffset * decay * oscillation);
         });
         spring.addListener(new android.animation.AnimatorListenerAdapter() {
             @Override
             public void onAnimationEnd(android.animation.Animator animation) {
                 if (rowSpringAnimations.get(row) == spring) {
-                    row.setTranslationY(0f);
+                    row.setTranslationY(targetTranslation);
                     rowSpringAnimations.remove(row);
                 }
             }
@@ -531,7 +545,7 @@ public final class ReminderActivity extends AppCompatActivity {
         ImageView icon = new ImageView(this);
         icon.setImageResource(iconId);
         icon.setColorFilter(onSurface);
-        circle.addView(icon, new FrameLayout.LayoutParams(dp(20), dp(20),
+        circle.addView(icon, new FrameLayout.LayoutParams(dp(24), dp(24),
                 android.view.Gravity.CENTER));
         button.addView(circle, new FrameLayout.LayoutParams(-1, -1));
         return button;

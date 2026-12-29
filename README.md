@@ -12,6 +12,7 @@ RememBro is a lightweight Android app for keeping the things you need to remembe
 
 - Create and edit reminders from a simple, focused screen.
 - Keep multiple reminders and browse them in the in-app reminder list.
+- Reorder reminders by long-pressing an item and dragging it up or down; the saved order is also used for grouped notifications.
 - Snooze a reminder for a suggested time or choose a custom date and time.
 - Edit or mark a reminder as done directly from its notification.
 - Swipe a reminder notification away to mark it as done.
@@ -23,6 +24,7 @@ RememBro is a lightweight Android app for keeping the things you need to remembe
 2. Tap **Save** to show the reminder as an ongoing notification.
 3. Use the notification's **Edit** and **Done** actions, or open the app to manage your reminders.
 4. Tap **Snooze** in the app to hide a reminder until a suggested or chosen time.
+5. Open **Reminders**, then long-press a reminder and drag it up or down to change its position. The order is saved and carried over to the grouped notifications.
 
 Reminders are stored on the device. Notifications must be allowed for reminders to appear. If notifications are disabled, the app provides a shortcut to the relevant Android settings.
 
