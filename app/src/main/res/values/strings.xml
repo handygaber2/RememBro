@@ -8,6 +8,7 @@
     <string name="edit_title">Edit reminder</string>
     <string name="hint">Reminder</string>
     <string name="save">Save</string>
+    <string name="saved">Saved</string>
     <string name="edit">Edit</string>
     <string name="done">Done</string>
     <string name="settings">Settings</string>
@@ -17,6 +18,8 @@
     <string name="done_error">Couldn’t remove the reminder. Try again.</string>
     <string name="snooze">Snooze</string>
     <string name="snooze_title">Snooze until</string>
+    <string name="today">Today</string>
+    <string name="tomorrow">Tomorrow</string>
     <string name="for_an_hour">For an hour (%1$s)</string>
     <string name="afternoon">Afternoon (%1$s)</string>
     <string name="evening">Evening (%1$s)</string>
@@ -26,10 +29,14 @@
     <string name="tomorrow_evening">Tomorrow evening (%1$s)</string>
     <string name="tomorrow_night">Tomorrow night (%1$s)</string>
     <string name="pick_date_time">Pick a date and time</string>
+    <string name="pick_date">Pick a date</string>
+    <string name="pick_time">Pick a time</string>
     <string name="reminders">Reminders</string>
     <string name="no_reminders">No reminders yet.</string>
     <string name="back">Back</string>
     <string name="delete">Delete</string>
+    <string name="delete_confirmation">Delete</string>
+    <string name="cancel">Cancel</string>
     <string name="reorder_hint">Drag up or down to reorder</string>
     <plurals name="reminder_count">
         <item quantity="one">%d reminder</item>
