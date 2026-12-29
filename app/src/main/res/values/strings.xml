@@ -20,6 +20,9 @@
     <string name="evening">Evening (%1$s)</string>
     <string name="night">Night (%1$s)</string>
     <string name="tomorrow_morning">Tomorrow morning (%1$s)</string>
+    <string name="tomorrow_afternoon">Tomorrow afternoon (%1$s)</string>
+    <string name="tomorrow_evening">Tomorrow evening (%1$s)</string>
+    <string name="tomorrow_night">Tomorrow night (%1$s)</string>
     <string name="pick_date_time">Pick a date and time</string>
     <string name="reminders">Reminders</string>
     <string name="no_reminders">No reminders yet.</string>

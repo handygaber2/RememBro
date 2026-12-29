@@ -767,6 +767,10 @@ public final class ReminderActivity extends AppCompatActivity {
         tomorrow.set(Calendar.SECOND, 0);
         labels.add(getString(R.string.tomorrow_morning, timeLabel(tomorrow)));
         times.add(tomorrow.getTimeInMillis());
+        // Tomorrow's later slots are useful when the current day's slots have passed.
+        addTomorrowSlot(labels, times, tomorrow, 13, R.string.tomorrow_afternoon);
+        addTomorrowSlot(labels, times, tomorrow, 17, R.string.tomorrow_evening);
+        addTomorrowSlot(labels, times, tomorrow, 20, R.string.tomorrow_night);
         // Free choice, always last.
         labels.add(getString(R.string.pick_date_time));
         times.add(null);
@@ -844,6 +848,16 @@ public final class ReminderActivity extends AppCompatActivity {
             labels.add(getString(label, timeLabel(slot)));
             times.add(slot.getTimeInMillis());
         }
+    }
+
+    private void addTomorrowSlot(ArrayList<String> labels, ArrayList<Long> times,
+            Calendar tomorrow, int hour, int label) {
+        Calendar slot = (Calendar) tomorrow.clone();
+        slot.set(Calendar.HOUR_OF_DAY, hour);
+        slot.set(Calendar.MINUTE, 0);
+        slot.set(Calendar.SECOND, 0);
+        labels.add(getString(label, timeLabel(slot)));
+        times.add(slot.getTimeInMillis());
     }
 
     private String timeLabel(Calendar calendar) {
