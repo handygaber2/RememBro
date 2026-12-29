@@ -4,9 +4,9 @@ RememBro is a lightweight Android app for keeping the things you need to remembe
 
 ## Screenshots
 
-| Create a reminder | Manage reminders |
-| --- | --- |
-| ![RememBro reminder entry screen](images/1.png) | ![RememBro reminder list](images/2.png) |
+| Create a reminder | Manage reminders | Reminders |
+| --- | --- | --- |
+| ![RememBro reminder entry screen](images/1.png) | ![RememBro reminder list](images/2.png) | ![RememBro reminder list](images/3.png) |
 
 ## Features
 
