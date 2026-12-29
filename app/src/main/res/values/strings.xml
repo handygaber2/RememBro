@@ -3,6 +3,7 @@
     <string name="app_name">RememBro</string>
     <string name="tile_open_app">New reminder</string>
     <string name="channel_name">Reminders</string>
+    <string name="snoozed_reminders_channel_name">Snoozed reminders</string>
     <string name="new_title">What do you want to remember?</string>
     <string name="edit_title">Edit reminder</string>
     <string name="hint">Reminder</string>
