@@ -1,3 +1,5 @@
+![RememBro logo](images/remembro-icon-round.webp)
+
 # RememBro
 
 RememBro is a lightweight Android app for keeping the things you need to remember visible in your notification shade. Write a short reminder and save it as an ongoing notification, so it stays alongside your other notifications instead of getting lost in a separate task list.
@@ -6,7 +8,7 @@ RememBro is a lightweight Android app for keeping the things you need to remembe
 
 | Create a reminder | Manage reminders | Reminders |
 | --- | --- | --- |
-| ![RememBro reminder entry screen](images/1.png) | ![RememBro reminder list](images/2.png) | ![RememBro reminder list](images/3.png) |
+| ![RememBro reminder entry screen](images/1.png) | ![RememBro reminder list](images/2.png) | ![RememBro notification shade reminders](images/3.png) |
 
 ## Features
 
