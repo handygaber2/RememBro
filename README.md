@@ -48,3 +48,7 @@ The APK is written to `app/build/outputs/apk/debug/`.
 - Follow Material Design conventions.
 - Request only the permissions needed for notifications and restoring reminders after a reboot.
 - Keep the app small and straightforward.
+
+## Disclaimer
+
+This application is vibecoded. Use at your own risk.

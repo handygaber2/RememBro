@@ -12,22 +12,56 @@ import android.graphics.drawable.Icon;
 import android.net.Uri;
 
 import java.util.UUID;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
 
 final class Reminders {
     static final String EDIT = "app.remembro.EDIT";
     static final String DONE = "app.remembro.DONE";
     static final String SNOOZE = "app.remembro.SNOOZE";
     private static final String CHANNEL = "reminders_default";
+    private static final String GROUP = "app.remembro.REMINDERS";
     private static final int NOTIFICATION_ID = 1;
 
     private final Context context;
     private final NotificationManager notifications;
     private final SharedPreferences reminders;
+    private final SharedPreferences orderPreferences;
 
     Reminders(Context context) {
         this.context = context;
         notifications = context.getSystemService(NotificationManager.class);
         reminders = context.getSharedPreferences("reminders", Context.MODE_PRIVATE);
+        orderPreferences = context.getSharedPreferences("reminder_order", Context.MODE_PRIVATE);
+    }
+
+    List<String> orderedIds() {
+        Set<String> storedIds = new LinkedHashSet<>();
+        reminders.getAll().forEach((key, value) -> {
+            if (value instanceof String) storedIds.add(key);
+        });
+        ArrayList<String> result = new ArrayList<>();
+        String encoded = orderPreferences.getString("ids", "");
+        if (!encoded.isEmpty()) {
+            for (String id : encoded.split("\\n")) {
+                if (storedIds.remove(id)) result.add(id);
+            }
+        }
+        result.addAll(storedIds);
+        return result;
+    }
+
+    void setOrder(List<String> ids) {
+        StringBuilder encoded = new StringBuilder();
+        for (String id : ids) {
+            if (get(id) == null) continue;
+            if (encoded.length() > 0) encoded.append('\n');
+            encoded.append(id);
+        }
+        orderPreferences.edit().putString("ids", encoded.toString()).apply();
+        refreshNotificationOrder();
     }
 
     String get(String id) {
@@ -53,7 +87,8 @@ final class Reminders {
         if (!reminders.edit().putString(id, text).commit()) {
             return false;
         }
-        post(id, text);
+        ensureInOrder(id);
+        refreshNotificationOrder();
         return true;
     }
 
@@ -69,8 +104,10 @@ final class Reminders {
                 .putLong("snoozedUntil:" + id, whenMillis).commit()) {
             return false;
         }
+        ensureInOrder(id);
         scheduleAlarm(id, whenMillis);
         notifications.cancel(id, NOTIFICATION_ID);
+        refreshNotificationOrder();
         return true;
     }
 
@@ -80,7 +117,7 @@ final class Reminders {
         if (text != null) {
             reminders.edit().remove("snoozedUntil:" + id).commit();
             if (canNotify()) {
-                post(id, text);
+                refreshNotificationOrder();
             }
         }
     }
@@ -108,6 +145,7 @@ final class Reminders {
             return false;
         }
         notifications.cancel(id, NOTIFICATION_ID);
+        refreshNotificationOrder();
         return true;
     }
 
@@ -119,13 +157,60 @@ final class Reminders {
             long until = reminders.getLong("snoozedUntil:" + key, 0);
             if (until == 0 || until <= System.currentTimeMillis()) {
                 if (canNotify()) {
-                    post(key, (String) value);
+                    ensureInOrder(key);
                 }
             } else {
                 // Still snoozed after a reboot: re-arm the alarm.
                 scheduleAlarm(key, until);
             }
         });
+        if (canNotify()) refreshNotificationOrder();
+    }
+
+    private void ensureInOrder(String id) {
+        List<String> ids = orderedIds();
+        if (!ids.contains(id)) {
+            ids.add(id);
+            setOrder(ids);
+        }
+    }
+
+    private void refreshNotificationOrder() {
+        if (!canNotify()) return;
+        List<String> ids = orderedIds();
+        int activeCount = 0;
+        for (String id : ids) {
+            String text = get(id);
+            long until = reminders.getLong("snoozedUntil:" + id, 0);
+            if (text == null || until > System.currentTimeMillis()) continue;
+            post(id, text, activeCount++);
+        }
+        if (activeCount == 0) {
+            notifications.cancel("reminders-summary", NOTIFICATION_ID);
+            return;
+        }
+        Notification.InboxStyle inbox = new Notification.InboxStyle();
+        for (String id : ids) {
+            String text = get(id);
+            long until = reminders.getLong("snoozedUntil:" + id, 0);
+            if (text != null && until <= System.currentTimeMillis()) inbox.addLine(text);
+        }
+        Notification summary = new Notification.Builder(context, CHANNEL)
+                .setSmallIcon(R.drawable.ic_reminder)
+                .setContentTitle(context.getString(R.string.reminders))
+                .setContentText(context.getResources().getQuantityString(
+                        R.plurals.reminder_count, activeCount, activeCount))
+                .setStyle(inbox.setSummaryText(context.getResources().getQuantityString(
+                        R.plurals.reminder_count, activeCount, activeCount)))
+                .setGroup(GROUP)
+                .setGroupAlertBehavior(Notification.GROUP_ALERT_CHILDREN)
+                .setGroupSummary(true)
+                .setOnlyAlertOnce(true)
+                .setShowWhen(false)
+                .setLocalOnly(true)
+                .setVisibility(Notification.VISIBILITY_PRIVATE)
+                .build();
+        notifications.notify("reminders-summary", NOTIFICATION_ID, summary);
     }
 
     static String idFrom(Intent intent) {
@@ -142,7 +227,7 @@ final class Reminders {
                 .appendPath(id).build();
     }
 
-    private void post(String id, String text) {
+    private void post(String id, String text, int order) {
         Uri data = uriFor(id);
         Intent edit = new Intent(context, ReminderActivity.class).setAction(EDIT).setData(data);
         Intent done = new Intent(context, ReminderReceiver.class).setAction(DONE).setData(data);
@@ -162,6 +247,9 @@ final class Reminders {
                 .setShowWhen(false)
                 .setLocalOnly(true)
                 .setVisibility(Notification.VISIBILITY_PRIVATE)
+                .setGroup(GROUP)
+                .setGroupAlertBehavior(Notification.GROUP_ALERT_CHILDREN)
+                .setSortKey(String.format(java.util.Locale.ROOT, "%08d", order))
                 // Swiping the notification away marks the reminder done.
                 .setDeleteIntent(deleteReminder)
                 .addAction(new Notification.Action.Builder((Icon) null,

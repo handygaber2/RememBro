@@ -56,6 +56,8 @@ public final class ReminderActivity extends AppCompatActivity {
     private boolean closing;
     private String reminderId;
     private boolean permissionRequested;
+    private final java.util.IdentityHashMap<View, android.animation.ValueAnimator>
+            rowSpringAnimations = new java.util.IdentityHashMap<>();
 
     @Override
     protected void onCreate(Bundle state) {
@@ -74,10 +76,8 @@ public final class ReminderActivity extends AppCompatActivity {
         returnToReminders = state != null && state.getBoolean("returnToReminders");
         int surface = themeColor(com.google.android.material.R.attr.colorSurface);
         int onSurface = themeColor(com.google.android.material.R.attr.colorOnSurface);
-        int outline = themeColor(com.google.android.material.R.attr.colorOutline);
         int primary = themeColor(androidx.appcompat.R.attr.colorPrimary);
         int onPrimary = themeColor(com.google.android.material.R.attr.colorOnPrimary);
-        int strokeWidth = dp(1);
         screenRoot = new android.widget.LinearLayout(this);
         screenRoot.setGravity(android.view.Gravity.CENTER);
         screenRoot.setBackgroundColor(android.graphics.Color.TRANSPARENT);
@@ -93,11 +93,10 @@ public final class ReminderActivity extends AppCompatActivity {
         screenRoot.setPadding(outer, outer, outer, outer);
 
         mainCard = new MaterialCardView(this);
-        mainCard.setRadius(dp(28));
+        mainCard.setRadius(dp(18));
         mainCard.setCardElevation(0);
         mainCard.setCardBackgroundColor(surface);
-        mainCard.setStrokeWidth(strokeWidth);
-        mainCard.setStrokeColor(android.content.res.ColorStateList.valueOf(outline));
+        mainCard.setStrokeWidth(0);
         mainCard.setRippleColor(android.content.res.ColorStateList.valueOf(
                 android.graphics.Color.TRANSPARENT));
         mainCard.setClickable(true);
@@ -108,7 +107,7 @@ public final class ReminderActivity extends AppCompatActivity {
         mainCard.addView(content);
 
         android.widget.LinearLayout headingRow = new android.widget.LinearLayout(this);
-        headingRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        headingRow.setGravity(android.view.Gravity.TOP);
         mainHeading = new TextView(this);
         mainHeading.setText(editing ? R.string.edit_title : R.string.new_title);
         mainHeading.setTextColor(onSurface);
@@ -124,18 +123,20 @@ public final class ReminderActivity extends AppCompatActivity {
         mainMenuButton.setFocusable(true);
         mainMenuButton.setOnClickListener(ignored -> showReminderList());
         MaterialCardView listCircle = new MaterialCardView(this);
-        listCircle.setRadius(dp(24));
+        listCircle.setRadius(dp(16));
         listCircle.setCardElevation(0);
         listCircle.setCardBackgroundColor(surface);
-        listCircle.setStrokeWidth(strokeWidth);
-        listCircle.setStrokeColor(android.content.res.ColorStateList.valueOf(outline));
+        listCircle.setStrokeWidth(0);
         mainMenuIcon = new ImageView(this);
         mainMenuIcon.setImageResource(R.drawable.ic_list);
         mainMenuIcon.setColorFilter(onSurface);
         listCircle.addView(mainMenuIcon, new FrameLayout.LayoutParams(dp(24), dp(24),
                 android.view.Gravity.CENTER));
         mainMenuButton.addView(listCircle, new FrameLayout.LayoutParams(-1, -1));
-        headingRow.addView(mainMenuButton, new android.widget.LinearLayout.LayoutParams(dp(48), dp(48)));
+        android.widget.LinearLayout.LayoutParams mainMenuParams =
+                new android.widget.LinearLayout.LayoutParams(dp(48), dp(48));
+        mainMenuParams.gravity = android.view.Gravity.TOP | android.view.Gravity.END;
+        headingRow.addView(mainMenuButton, mainMenuParams);
         content.addView(headingRow);
 
         android.widget.LinearLayout.LayoutParams fieldParams =
@@ -143,12 +144,12 @@ public final class ReminderActivity extends AppCompatActivity {
         fieldParams.topMargin = dp(24);
         inputLayout = new TextInputLayout(this);
         inputLayout.setHintEnabled(false);
-        inputLayout.setBoxBackgroundMode(TextInputLayout.BOX_BACKGROUND_OUTLINE);
-        inputLayout.setBoxBackgroundColor(surface);
-        inputLayout.setBoxCornerRadii(dp(24), dp(24), dp(24), dp(24));
-        inputLayout.setBoxStrokeWidth(strokeWidth);
-        inputLayout.setBoxStrokeWidthFocused(strokeWidth);
-        inputLayout.setBoxStrokeColor(outline);
+        inputLayout.setBoxBackgroundMode(TextInputLayout.BOX_BACKGROUND_FILLED);
+        inputLayout.setBoxBackgroundColor(themeColor(
+                com.google.android.material.R.attr.colorSurfaceContainerHighest));
+        inputLayout.setBoxCornerRadii(dp(28), dp(28), dp(28), dp(28));
+        inputLayout.setBoxStrokeWidth(0);
+        inputLayout.setBoxStrokeWidthFocused(0);
         inputLayout.setHint(getString(R.string.hint));
         input = new TextInputEditText(inputLayout.getContext());
         input.setHint(R.string.hint);
@@ -187,11 +188,10 @@ public final class ReminderActivity extends AppCompatActivity {
         snoozeButton.setTextColor(onSurface);
         snoozeButton.setIconResource(R.drawable.ic_snooze);
         snoozeButton.setIconTint(android.content.res.ColorStateList.valueOf(onSurface));
-        snoozeButton.setStrokeColor(android.content.res.ColorStateList.valueOf(outline));
-        snoozeButton.setStrokeWidth(strokeWidth);
+        snoozeButton.setStrokeWidth(0);
         snoozeButton.setRippleColor(android.content.res.ColorStateList.valueOf(
                 android.graphics.Color.TRANSPARENT));
-        snoozeButton.setCornerRadius(dp(24));
+        snoozeButton.setCornerRadius(dp(16));
         snoozeButton.setOnClickListener(ignored -> showSnoozeMenu());
         actions.addView(snoozeButton);
         MaterialButton saveButton = new MaterialButton(this);
@@ -274,15 +274,14 @@ public final class ReminderActivity extends AppCompatActivity {
         updateBackCallback();
 
         int surface = themeColor(com.google.android.material.R.attr.colorSurface);
+        int itemFill = themeColor(
+                com.google.android.material.R.attr.colorSurfaceContainerHighest);
         int onSurface = themeColor(com.google.android.material.R.attr.colorOnSurface);
-        int outline = themeColor(com.google.android.material.R.attr.colorOutline);
-        int strokeWidth = dp(1);
         MaterialCardView page = new MaterialCardView(this);
-        page.setRadius(dp(28));
+        page.setRadius(dp(18));
         page.setCardElevation(0);
         page.setCardBackgroundColor(surface);
-        page.setStrokeWidth(strokeWidth);
-        page.setStrokeColor(android.content.res.ColorStateList.valueOf(outline));
+        page.setStrokeWidth(0);
         page.setRippleColor(android.content.res.ColorStateList.valueOf(android.graphics.Color.TRANSPARENT));
         page.setClickable(true);
         page.setOnClickListener(ignored -> { });
@@ -300,7 +299,7 @@ public final class ReminderActivity extends AppCompatActivity {
         title.setTypeface(android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD));
         header.addView(title, new android.widget.LinearLayout.LayoutParams(0, -2, 1));
         header.addView(makeIconButton(R.drawable.ic_arrow_back, getString(R.string.back),
-                this::showMainScreen, surface, onSurface, outline, strokeWidth),
+                this::showMainScreen, surface, onSurface),
                 new android.widget.LinearLayout.LayoutParams(dp(48), dp(48)));
         pageContent.addView(header);
 
@@ -322,17 +321,17 @@ public final class ReminderActivity extends AppCompatActivity {
         scroll.addView(rows);
 
         int count = 0;
-        for (java.util.Map.Entry<String, ?> entry : stored.entrySet()) {
-            if (!(entry.getValue() instanceof String)) continue;
+        for (String id : reminders.orderedIds()) {
+            Object storedValue = stored.get(id);
+            if (!(storedValue instanceof String)) continue;
             count++;
-            String id = entry.getKey();
-            String text = (String) entry.getValue();
+            String text = (String) storedValue;
             MaterialCardView row = new MaterialCardView(this);
-            row.setRadius(dp(24));
+            row.setRadius(dp(16));
             row.setCardElevation(0);
-            row.setCardBackgroundColor(surface);
-            row.setStrokeWidth(strokeWidth);
-            row.setStrokeColor(android.content.res.ColorStateList.valueOf(outline));
+            row.setCardBackgroundColor(itemFill);
+            row.setStrokeWidth(0);
+            row.setTag(id);
             android.widget.LinearLayout.LayoutParams rowParams =
                     new android.widget.LinearLayout.LayoutParams(-1, -2);
             rowParams.bottomMargin = dp(12);
@@ -359,9 +358,16 @@ public final class ReminderActivity extends AppCompatActivity {
                         .format(new java.util.Date(snoozedUntil)));
                 snoozed.setTextColor(onSurface);
                 snoozed.setTextSize(14);
-                snoozed.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_snooze, 0, 0, 0);
-                android.graphics.drawable.Drawable snoozeIcon = snoozed.getCompoundDrawables()[0];
-                if (snoozeIcon != null) snoozeIcon.setTint(onSurface);
+                android.graphics.drawable.Drawable snoozeIcon =
+                        androidx.appcompat.content.res.AppCompatResources.getDrawable(
+                                this, R.drawable.ic_snooze);
+                if (snoozeIcon != null) {
+                    snoozeIcon = snoozeIcon.mutate();
+                    snoozeIcon.setTint(onSurface);
+                    int iconSize = dp(18);
+                    snoozeIcon.setBounds(0, 0, iconSize, iconSize);
+                }
+                snoozed.setCompoundDrawables(snoozeIcon, null, null, null);
                 snoozed.setCompoundDrawablePadding(dp(8));
                 android.widget.LinearLayout.LayoutParams snoozedParams =
                         new android.widget.LinearLayout.LayoutParams(-2, -2);
@@ -377,15 +383,70 @@ public final class ReminderActivity extends AppCompatActivity {
             rowContent.addView(actions, actionsParams);
             actions.addView(makeIconButton(R.drawable.ic_edit, getString(R.string.edit), () -> {
                 showEditReminder(id, text);
-            }, surface, onSurface, outline, strokeWidth),
-                    new android.widget.LinearLayout.LayoutParams(dp(48), dp(48)));
+            }, surface, onSurface),
+                    new android.widget.LinearLayout.LayoutParams(dp(40), dp(40)));
             android.widget.LinearLayout.LayoutParams deleteParams =
-                    new android.widget.LinearLayout.LayoutParams(dp(48), dp(48));
-            deleteParams.leftMargin = dp(12);
+                    new android.widget.LinearLayout.LayoutParams(dp(40), dp(40));
+            deleteParams.leftMargin = dp(8);
             actions.addView(makeIconButton(R.drawable.ic_delete, getString(R.string.delete), () -> {
                 if (reminders.done(id)) showReminderList();
                 else Toast.makeText(this, R.string.done_error, Toast.LENGTH_SHORT).show();
-            }, surface, onSurface, outline, strokeWidth), deleteParams);
+            }, surface, onSurface), deleteParams);
+
+            row.setOnLongClickListener(ignored -> {
+                row.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+                android.content.ClipData dragData =
+                        android.content.ClipData.newPlainText("reminder", id);
+                View.DragShadowBuilder dragShadow = new View.DragShadowBuilder(row) {
+                    @Override
+                    public void onDrawShadow(android.graphics.Canvas canvas) {
+                        int layer = canvas.saveLayerAlpha(0, 0, getView().getWidth(),
+                                getView().getHeight(), 180);
+                        getView().draw(canvas);
+                        canvas.restoreToCount(layer);
+                    }
+                };
+                boolean started = row.startDragAndDrop(
+                        dragData, dragShadow, row, 0);
+                if (started) {
+                    animateReminderSpring(row, dp(2));
+                    Toast.makeText(this, R.string.reorder_hint, Toast.LENGTH_SHORT).show();
+                    return true;
+                }
+                return false;
+            });
+            row.setOnDragListener((target, event) -> {
+                if (event.getAction() == android.view.DragEvent.ACTION_DRAG_ENDED) {
+                    return true;
+                }
+                View dragged = (View) event.getLocalState();
+                if (dragged == null) return false;
+                if (event.getAction() == android.view.DragEvent.ACTION_DRAG_STARTED) return true;
+                if (event.getAction() == android.view.DragEvent.ACTION_DRAG_ENTERED
+                        || event.getAction() == android.view.DragEvent.ACTION_DRAG_LOCATION) {
+                    int from = rows.indexOfChild(dragged);
+                    int targetIndex = rows.indexOfChild(target);
+                    if (from >= 0 && targetIndex >= 0 && dragged != target) {
+                        int insertAt = targetIndex + (event.getY() >= target.getHeight() / 2f ? 1 : 0);
+                        if (from < insertAt) insertAt--;
+                        insertAt = Math.max(0, Math.min(insertAt, rows.getChildCount() - 1));
+                        if (from != insertAt) {
+                            moveReminderRow(rows, dragged, insertAt);
+                        }
+                    }
+                    return true;
+                }
+                if (event.getAction() == android.view.DragEvent.ACTION_DROP) {
+                    ArrayList<String> order = new ArrayList<>();
+                    for (int i = 0; i < rows.getChildCount(); i++) {
+                        Object tag = rows.getChildAt(i).getTag();
+                        if (tag instanceof String) order.add((String) tag);
+                    }
+                    reminders.setOrder(order);
+                    return true;
+                }
+                return true;
+            });
         }
         if (count == 0) {
             TextView empty = new TextView(this);
@@ -398,23 +459,79 @@ public final class ReminderActivity extends AppCompatActivity {
         transitionTo(page, forward);
     }
 
+    private void moveReminderRow(android.widget.LinearLayout rows, View dragged, int insertAt) {
+        java.util.IdentityHashMap<View, Float> oldPositions = new java.util.IdentityHashMap<>();
+        for (int i = 0; i < rows.getChildCount(); i++) {
+            View child = rows.getChildAt(i);
+            oldPositions.put(child, child.getY());
+            cancelReminderSpring(child);
+        }
+        rows.removeView(dragged);
+        rows.addView(dragged, insertAt);
+        rows.post(() -> {
+            for (int i = 0; i < rows.getChildCount(); i++) {
+                View child = rows.getChildAt(i);
+                Float oldY = oldPositions.get(child);
+                if (oldY == null) continue;
+                animateReminderSpring(child, oldY - child.getTop());
+            }
+        });
+    }
+
+    private void animateReminderSpring(View row, float startOffset) {
+        cancelReminderSpring(row);
+        if (Math.abs(startOffset) < dp(1) / 2f) {
+            row.setTranslationY(0f);
+            return;
+        }
+        final float dampingRatio = 0.92f;
+        final float naturalFrequency = 18f;
+        final float dampedFrequency = (float) (naturalFrequency
+                * Math.sqrt(1f - dampingRatio * dampingRatio));
+        android.animation.ValueAnimator spring = android.animation.ValueAnimator.ofFloat(0f, 1f);
+        spring.setDuration(420);
+        spring.addUpdateListener(animator -> {
+            float seconds = (float) animator.getAnimatedFraction() * 0.42f;
+            float decay = (float) Math.exp(-dampingRatio * naturalFrequency * seconds);
+            float oscillation = (float) (Math.cos(dampedFrequency * seconds)
+                    + (dampingRatio * naturalFrequency / dampedFrequency)
+                    * Math.sin(dampedFrequency * seconds));
+            row.setTranslationY(startOffset * decay * oscillation);
+        });
+        spring.addListener(new android.animation.AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(android.animation.Animator animation) {
+                if (rowSpringAnimations.get(row) == spring) {
+                    row.setTranslationY(0f);
+                    rowSpringAnimations.remove(row);
+                }
+            }
+        });
+        rowSpringAnimations.put(row, spring);
+        spring.start();
+    }
+
+    private void cancelReminderSpring(View row) {
+        android.animation.ValueAnimator spring = rowSpringAnimations.remove(row);
+        if (spring != null) spring.cancel();
+    }
+
     private FrameLayout makeIconButton(int iconId, String description, Runnable action,
-            int surface, int onSurface, int outline, int strokeWidth) {
+            int surface, int onSurface) {
         FrameLayout button = new FrameLayout(this);
         button.setContentDescription(description);
         button.setClickable(true);
         button.setFocusable(true);
         button.setOnClickListener(ignored -> action.run());
         MaterialCardView circle = new MaterialCardView(this);
-        circle.setRadius(dp(24));
+        circle.setRadius(dp(20));
         circle.setCardElevation(0);
         circle.setCardBackgroundColor(surface);
-        circle.setStrokeWidth(strokeWidth);
-        circle.setStrokeColor(android.content.res.ColorStateList.valueOf(outline));
+        circle.setStrokeWidth(0);
         ImageView icon = new ImageView(this);
         icon.setImageResource(iconId);
         icon.setColorFilter(onSurface);
-        circle.addView(icon, new FrameLayout.LayoutParams(dp(24), dp(24),
+        circle.addView(icon, new FrameLayout.LayoutParams(dp(20), dp(20),
                 android.view.Gravity.CENTER));
         button.addView(circle, new FrameLayout.LayoutParams(-1, -1));
         return button;
@@ -652,14 +769,24 @@ public final class ReminderActivity extends AppCompatActivity {
                 })
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
-        // Match the option text to the title colour, which adapts to light/dark.
+        int dialogSurface = themeColor(com.google.android.material.R.attr.colorSurface);
+        int dialogText = themeColor(com.google.android.material.R.attr.colorOnSurface);
+        android.graphics.drawable.GradientDrawable dialogBackground =
+                new android.graphics.drawable.GradientDrawable();
+        dialogBackground.setColor(dialogSurface);
+        dialogBackground.setCornerRadius(dp(18));
+        if (snoozeDialog.getWindow() != null) {
+            snoozeDialog.getWindow().setBackgroundDrawable(dialogBackground);
+        }
         TextView title = snoozeDialog.findViewById(com.google.android.material.R.id.alertTitle);
         ListView list = snoozeDialog.findViewById(androidx.appcompat.R.id.select_dialog_listview);
         if (list != null && title != null && list.getAdapter() != null) {
-            final int titleColor = title.getTextColors().getDefaultColor();
-            // The title's inset lives on its container, not the title view itself.
-            View titleBar = title.getParent() instanceof View ? (View) title.getParent() : title;
-            final int titleInset = titleBar.getPaddingLeft();
+            title.setTextColor(dialogText);
+            title.setTextSize(24);
+            title.setTypeface(android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD));
+            title.setPadding(0, 0, dp(24), 0);
+            list.setDivider(null);
+            list.setPadding(0, 0, 0, dp(8));
             final ListAdapter inner = list.getAdapter();
             list.setAdapter(new ArrayAdapter<CharSequence>(this,
                     androidx.appcompat.R.layout.select_dialog_item_material) {
@@ -676,14 +803,20 @@ public final class ReminderActivity extends AppCompatActivity {
                     View view = super.getView(position, convertView, parent);
                     if (view instanceof TextView) {
                         TextView item = (TextView) view;
-                        item.setTextColor(titleColor);
-                        // Align the text with the title's inset.
-                        item.setPadding(titleInset, item.getPaddingTop(),
-                                item.getPaddingRight(), item.getPaddingBottom());
+                        item.setTextColor(dialogText);
+                        item.setTextSize(16);
+                        item.setMinHeight(dp(52));
+                        item.setPadding(dp(24), dp(12), dp(24), dp(12));
                     }
                     return view;
                 }
             });
+        }
+        android.widget.Button cancel = snoozeDialog.getButton(AlertDialog.BUTTON_NEGATIVE);
+        if (cancel != null) {
+            cancel.setTextColor(themeColor(androidx.appcompat.R.attr.colorPrimary));
+            cancel.setTextSize(14);
+            cancel.setTypeface(android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD));
         }
     }
 
