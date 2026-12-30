@@ -489,8 +489,32 @@ public final class ReminderActivity extends AppCompatActivity {
                     .getLong("snoozedUntil:" + id, 0);
             if (snoozedUntil > System.currentTimeMillis()) {
                 TextView snoozed = new TextView(this);
-                snoozed.setText(android.text.format.DateFormat.getTimeFormat(this)
-                        .format(new java.util.Date(snoozedUntil)));
+                java.util.Date snoozeDate = new java.util.Date(snoozedUntil);
+                String snoozeTime = android.text.format.DateFormat.getTimeFormat(this)
+                        .format(snoozeDate);
+                Calendar today = Calendar.getInstance();
+                Calendar snoozeDay = Calendar.getInstance();
+                snoozeDay.setTimeInMillis(snoozedUntil);
+                String snoozeDateLabel = "";
+                if (today.get(Calendar.YEAR) != snoozeDay.get(Calendar.YEAR)
+                        || today.get(Calendar.DAY_OF_YEAR) != snoozeDay.get(Calendar.DAY_OF_YEAR)) {
+                    Calendar tomorrow = (Calendar) today.clone();
+                    tomorrow.add(Calendar.DAY_OF_YEAR, 1);
+                    if (tomorrow.get(Calendar.YEAR) == snoozeDay.get(Calendar.YEAR)
+                            && tomorrow.get(Calendar.DAY_OF_YEAR)
+                            == snoozeDay.get(Calendar.DAY_OF_YEAR)) {
+                        snoozeDateLabel = "Tomorrow";
+                    } else {
+                        java.util.Locale locale = getResources().getConfiguration()
+                                .getLocales().get(0);
+                        String pattern = android.text.format.DateFormat
+                                .getBestDateTimePattern(locale, "dMMMM");
+                        snoozeDateLabel = new java.text.SimpleDateFormat(pattern, locale)
+                                .format(snoozeDate);
+                    }
+                }
+                snoozed.setText(snoozeDateLabel.isEmpty()
+                        ? snoozeTime : snoozeDateLabel + ", " + snoozeTime);
                 snoozed.setTextColor(themeColor(
                         com.google.android.material.R.attr.colorOnSurfaceVariant));
                 snoozed.setTextSize(14);
