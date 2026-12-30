@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">RememBro</string>
+    <string name="tile_open_app">Nieuwe herinnering</string>
+    <string name="channel_name">Herinneringen</string>
+    <string name="snoozed_reminders_channel_name">Uitgestelde herinneringen</string>
+    <string name="new_title">Wat wil je onthouden?</string>
+    <string name="edit_title">Herinnering bewerken</string>
+    <string name="hint">Herinnering</string>
+    <string name="save">Opslaan</string>
+    <string name="saved">Opgeslagen</string>
+    <string name="edit">Bewerken</string>
+    <string name="done">Gereed</string>
+    <string name="settings">Instellingen</string>
+    <string name="empty">Voer een herinnering in.</string>
+    <string name="disabled">Sta meldingen toe in Instellingen om deze herinnering te tonen.</string>
+    <string name="save_error">Herinnering opslaan mislukt. Probeer het opnieuw.</string>
+    <string name="done_error">Herinnering verwijderen mislukt. Probeer het opnieuw.</string>
+    <string name="snooze">Uitstel</string>
+    <string name="snooze_title">Uitstellen tot</string>
+    <string name="today">Vandaag</string>
+    <string name="tomorrow">Morgen</string>
+    <string name="for_an_hour">Over een uur (%1$s)</string>
+    <string name="afternoon">Middag (%1$s)</string>
+    <string name="evening">Avond (%1$s)</string>
+    <string name="night">Nacht (%1$s)</string>
+    <string name="tomorrow_morning">Morgenochtend (%1$s)</string>
+    <string name="tomorrow_afternoon">Morgenmiddag (%1$s)</string>
+    <string name="tomorrow_evening">Morgenavond (%1$s)</string>
+    <string name="tomorrow_night">Morgennacht (%1$s)</string>
+    <string name="pick_date_time">Datum en tijd kiezen</string>
+    <string name="pick_date">Datum kiezen</string>
+    <string name="pick_time">Tijd kiezen</string>
+    <string name="reminders">Herinneringen</string>
+    <string name="no_reminders">Nog geen herinneringen.</string>
+    <string name="back">Terug</string>
+    <string name="delete">Verwijderen</string>
+    <string name="delete_confirmation">Verwijderen</string>
+    <string name="cancel">Annuleren</string>
+    <string name="reorder_hint">Sleep omhoog of omlaag om de volgorde te wijzigen</string>
+    <plurals name="reminder_count">
+        <item quantity="one">%d herinnering</item>
+        <item quantity="other">%d herinneringen</item>
+    </plurals>
+</resources>

@@ -503,7 +503,7 @@ public final class ReminderActivity extends AppCompatActivity {
                     if (tomorrow.get(Calendar.YEAR) == snoozeDay.get(Calendar.YEAR)
                             && tomorrow.get(Calendar.DAY_OF_YEAR)
                             == snoozeDay.get(Calendar.DAY_OF_YEAR)) {
-                        snoozeDateLabel = "Tomorrow";
+                        snoozeDateLabel = getString(R.string.tomorrow);
                     } else {
                         java.util.Locale locale = getResources().getConfiguration()
                                 .getLocales().get(0);
