@@ -164,7 +164,7 @@ public final class ReminderActivity extends AppCompatActivity {
         mainCard.setOnClickListener(ignored -> { });
         android.widget.LinearLayout content = new android.widget.LinearLayout(this);
         content.setOrientation(android.widget.LinearLayout.VERTICAL);
-        content.setPadding(dp(24), dp(28), dp(24), dp(24));
+        content.setPadding(dp(24), dp(24), dp(24), dp(24));
         mainCard.addView(content);
 
         android.widget.LinearLayout headingRow = new android.widget.LinearLayout(this);
@@ -421,7 +421,7 @@ public final class ReminderActivity extends AppCompatActivity {
         page.setOnClickListener(ignored -> { });
         android.widget.LinearLayout pageContent = new android.widget.LinearLayout(this);
         pageContent.setOrientation(android.widget.LinearLayout.VERTICAL);
-        pageContent.setPadding(dp(24), dp(28), dp(24), dp(24));
+        pageContent.setPadding(dp(24), dp(24), dp(24), dp(24));
         page.addView(pageContent);
 
         android.widget.LinearLayout header = new android.widget.LinearLayout(this);
@@ -937,7 +937,7 @@ public final class ReminderActivity extends AppCompatActivity {
         check.setImageResource(R.drawable.ic_check);
         check.setColorFilter(themeColor(com.google.android.material.R.attr.colorOnError));
         android.widget.LinearLayout.LayoutParams checkParams =
-                new android.widget.LinearLayout.LayoutParams(dp(20), dp(20));
+                new android.widget.LinearLayout.LayoutParams(dp(16), dp(16));
         checkParams.leftMargin = dp(8);
         content.addView(check, checkParams);
         deleteButton.addView(content, new FrameLayout.LayoutParams(-1, -1));
