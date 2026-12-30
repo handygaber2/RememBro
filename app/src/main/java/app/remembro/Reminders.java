@@ -24,7 +24,8 @@ final class Reminders {
     static final String DONE = "app.remembro.DONE";
     static final String SNOOZE = "app.remembro.SNOOZE";
     static final String OPEN_LIST = "app.remembro.OPEN_LIST";
-    private static final String CHANNEL = "reminders_default";
+    private static final String CHANNEL = "reminders_default_v2";
+    private static final String LEGACY_CHANNEL = "reminders_default";
     private static final String LEGACY_SNOOZE_CHANNEL = "reminders_snooze_alert";
     private static final String SNOOZE_CHANNEL = "reminders_snooze_alert_v2";
     private static final String GROUP = "app.remembro.REMINDERS";
@@ -75,9 +76,12 @@ final class Reminders {
 
     boolean canNotify() {
         notifications.deleteNotificationChannel(LEGACY_SNOOZE_CHANNEL);
-        notifications.createNotificationChannel(new NotificationChannel(
+        notifications.deleteNotificationChannel(LEGACY_CHANNEL);
+        NotificationChannel reminderChannel = new NotificationChannel(
                 CHANNEL, context.getString(R.string.channel_name),
-                NotificationManager.IMPORTANCE_DEFAULT));
+                NotificationManager.IMPORTANCE_DEFAULT);
+        reminderChannel.setSound(null, null);
+        notifications.createNotificationChannel(reminderChannel);
         NotificationChannel snoozeChannel = new NotificationChannel(
                 SNOOZE_CHANNEL, context.getString(R.string.snoozed_reminders_channel_name),
                 NotificationManager.IMPORTANCE_DEFAULT);
