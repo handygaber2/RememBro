@@ -23,6 +23,7 @@ final class Reminders {
     static final String EDIT = "app.remembro.EDIT";
     static final String DONE = "app.remembro.DONE";
     static final String SNOOZE = "app.remembro.SNOOZE";
+    static final String OPEN_LIST = "app.remembro.OPEN_LIST";
     private static final String CHANNEL = "reminders_default";
     private static final String LEGACY_SNOOZE_CHANNEL = "reminders_snooze_alert";
     private static final String SNOOZE_CHANNEL = "reminders_snooze_alert_v2";
@@ -220,6 +221,10 @@ final class Reminders {
             long until = reminders.getLong("snoozedUntil:" + id, 0);
             if (text != null && until <= System.currentTimeMillis()) inbox.addLine(text);
         }
+        Intent openList = new Intent(context, ReminderActivity.class).setAction(OPEN_LIST);
+        PendingIntent openReminderList = PendingIntent.getActivity(
+                context, 1, openList,
+                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         Notification summary = new Notification.Builder(context, CHANNEL)
                 .setSmallIcon(R.drawable.ic_reminder)
                 .setContentTitle(context.getString(R.string.reminders))
@@ -227,6 +232,7 @@ final class Reminders {
                         R.plurals.reminder_count, activeCount, activeCount))
                 .setStyle(inbox.setSummaryText(context.getResources().getQuantityString(
                         R.plurals.reminder_count, activeCount, activeCount)))
+                .setContentIntent(openReminderList)
                 .setGroup(GROUP)
                 .setGroupAlertBehavior(Notification.GROUP_ALERT_CHILDREN)
                 .setGroupSummary(true)

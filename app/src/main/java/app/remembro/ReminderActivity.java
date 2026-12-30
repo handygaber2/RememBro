@@ -113,6 +113,7 @@ public final class ReminderActivity extends AppCompatActivity {
         super.onCreate(state);
         reminders = new Reminders(this);
         reminders.restore();
+        boolean openList = Reminders.OPEN_LIST.equals(getIntent().getAction());
         boolean editing = Reminders.EDIT.equals(getIntent().getAction());
         reminderId = editing ? Reminders.idFrom(getIntent()) : null;
         String existing = reminderId == null ? null : reminders.get(reminderId);
@@ -313,18 +314,25 @@ public final class ReminderActivity extends AppCompatActivity {
             }
         };
         getOnBackPressedDispatcher().addCallback(this, backCallback);
-        getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE
+        if (openList) {
+            showReminderList(false);
+        }
+        getWindow().setSoftInputMode((openList
+                ? WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN
+                : WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)
                 | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
-        input.requestFocus();
-        input.post(() -> {
-            android.view.inputmethod.InputMethodManager keyboard =
-                    (android.view.inputmethod.InputMethodManager)
-                            getSystemService(INPUT_METHOD_SERVICE);
-            if (keyboard != null) {
-                keyboard.showSoftInput(input,
-                        android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
-            }
-        });
+        if (!openList) {
+            input.requestFocus();
+            input.post(() -> {
+                android.view.inputmethod.InputMethodManager keyboard =
+                        (android.view.inputmethod.InputMethodManager)
+                                getSystemService(INPUT_METHOD_SERVICE);
+                if (keyboard != null) {
+                    keyboard.showSoftInput(input,
+                            android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
+                }
+            });
+        }
         if (state != null && state.getBoolean("showSettings")) {
             showSettings();
         }
