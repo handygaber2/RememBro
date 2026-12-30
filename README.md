@@ -22,6 +22,10 @@ RememBro is a lightweight Android app for keeping the things you need to remembe
 - Swipe a reminder notification away to mark it as done.
 - Restore reminders and pending snoozes after the device restarts.
 
+## Languages
+
+RememBro is available in English and Dutch. This is automatically selected based on your device language.
+
 ## How it works
 
 1. Open RememBro and enter what you want to remember.
