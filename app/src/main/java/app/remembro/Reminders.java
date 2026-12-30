@@ -92,6 +92,12 @@ final class Reminders {
                    != NotificationManager.IMPORTANCE_NONE;
     }
 
+    boolean canScheduleExactAlarms() {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S) return true;
+        AlarmManager alarms = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+        return alarms != null && alarms.canScheduleExactAlarms();
+    }
+
     boolean save(String id, String text) {
         if (id == null) {
             id = UUID.randomUUID().toString();

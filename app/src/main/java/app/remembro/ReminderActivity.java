@@ -69,6 +69,8 @@ public final class ReminderActivity extends AppCompatActivity {
     private boolean closing;
     private String reminderId;
     private boolean permissionRequested;
+    private boolean saveAfterNotificationPermission;
+    private long pendingSnoozeAt;
     private boolean saveConfirmationPending;
     private boolean snoozeDialogClosing;
     private View snoozeDimOverlay;
@@ -120,7 +122,10 @@ public final class ReminderActivity extends AppCompatActivity {
         }
 
         permissionRequested = state != null && state.getBoolean("permissionRequested");
+        saveAfterNotificationPermission = state != null
+                && state.getBoolean("saveAfterNotificationPermission");
         returnToReminders = state != null && state.getBoolean("returnToReminders");
+        pendingSnoozeAt = state == null ? 0 : state.getLong("pendingSnoozeAt");
         int surface = themeColor(com.google.android.material.R.attr.colorSurfaceContainerLow);
         int onSurface = themeColor(com.google.android.material.R.attr.colorOnSurface);
         int primary = themeColor(com.google.android.material.R.attr.colorTertiary);
@@ -323,6 +328,19 @@ public final class ReminderActivity extends AppCompatActivity {
         if (state != null && state.getBoolean("showSettings")) {
             showSettings();
         }
+        requestNotificationPermissionOnFirstLaunch();
+    }
+
+    private void requestNotificationPermissionOnFirstLaunch() {
+        if (Build.VERSION.SDK_INT < 33
+                || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                   == PackageManager.PERMISSION_GRANTED) {
+            return;
+        }
+        if (permissionRequested) return;
+        permissionRequested = true;
+        requestPermissions(new String[] { Manifest.permission.POST_NOTIFICATIONS },
+                NOTIFICATION_REQUEST);
     }
 
     private int dp(int value) {
@@ -1134,6 +1152,11 @@ public final class ReminderActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (pendingSnoozeAt > System.currentTimeMillis() && reminders.canScheduleExactAlarms()) {
+            long whenMillis = pendingSnoozeAt;
+            pendingSnoozeAt = 0;
+            snoozeAt(whenMillis);
+        }
         if (settingsButton != null && settingsButton.getVisibility() == View.VISIBLE
                 && reminders.canNotify()) {
             inputLayout.setError(null);
@@ -1147,7 +1170,9 @@ public final class ReminderActivity extends AppCompatActivity {
         if (input != null) {
             state.putString("draft", input.getText().toString());
             state.putBoolean("permissionRequested", permissionRequested);
+            state.putBoolean("saveAfterNotificationPermission", saveAfterNotificationPermission);
             state.putBoolean("returnToReminders", returnToReminders);
+            state.putLong("pendingSnoozeAt", pendingSnoozeAt);
             state.putBoolean("showSettings", settingsButton.getVisibility() == View.VISIBLE);
         }
     }
@@ -1170,6 +1195,7 @@ public final class ReminderActivity extends AppCompatActivity {
                     && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
                        != PackageManager.PERMISSION_GRANTED) {
                 permissionRequested = true;
+                saveAfterNotificationPermission = true;
                 requestPermissions(new String[] { Manifest.permission.POST_NOTIFICATIONS },
                         NOTIFICATION_REQUEST);
             } else {
@@ -1426,10 +1452,12 @@ public final class ReminderActivity extends AppCompatActivity {
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(requestCode, permissions, results);
         if (requestCode == NOTIFICATION_REQUEST) {
+            boolean continueSaving = saveAfterNotificationPermission;
+            saveAfterNotificationPermission = false;
             if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) {
                 reminders.restore();
-                save();
-            } else {
+                if (continueSaving) save();
+            } else if (continueSaving) {
                 showSettings();
             }
         }
@@ -1912,6 +1940,18 @@ public final class ReminderActivity extends AppCompatActivity {
     }
 
     private void snoozeAt(long whenMillis) {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S
+                && !reminders.canScheduleExactAlarms()) {
+            pendingSnoozeAt = whenMillis;
+            try {
+                startActivity(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                        android.net.Uri.parse("package:" + getPackageName())));
+            } catch (android.content.ActivityNotFoundException e) {
+                pendingSnoozeAt = 0;
+                Toast.makeText(this, R.string.save_error, Toast.LENGTH_SHORT).show();
+            }
+            return;
+        }
         String text = input.getText().toString().trim();
         if (text.isEmpty()) {
             inputLayout.setError(getString(R.string.empty));

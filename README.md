@@ -38,7 +38,6 @@ Reminders are stored on the device. Notifications must be allowed for reminders 
 
 - Android 8.0 (API 26) or later.
 - Android notification permission on versions that require it.
-- (Recommended) Unrestricted background usage for snoozing.
 
 ## Build
 
