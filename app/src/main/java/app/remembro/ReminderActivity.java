@@ -181,14 +181,20 @@ public final class ReminderActivity extends AppCompatActivity {
         mainMenuButton.setContentDescription(getString(R.string.reminders));
         mainMenuButton.setClickable(true);
         mainMenuButton.setFocusable(true);
-        mainMenuButton.setOnClickListener(ignored -> showReminderList());
+        mainMenuButton.setOnClickListener(ignored -> {
+            if (editing) finish();
+            else showReminderList();
+        });
         MaterialCardView listCircle = new MaterialCardView(this);
         listCircle.setRadius(dp(12));
         listCircle.setCardElevation(0);
         listCircle.setCardBackgroundColor(secondaryContainer);
         listCircle.setStrokeWidth(0);
         mainMenuIcon = new ImageView(this);
-        mainMenuIcon.setImageResource(R.drawable.ic_list);
+        mainMenuIcon.setImageResource(editing ? R.drawable.ic_arrow_back : R.drawable.ic_list);
+        if (editing) {
+            mainMenuButton.setContentDescription(getString(R.string.back));
+        }
         mainMenuIcon.setColorFilter(onSecondaryContainer);
         listCircle.addView(mainMenuIcon, new FrameLayout.LayoutParams(dp(24), dp(24),
                 android.view.Gravity.CENTER));
